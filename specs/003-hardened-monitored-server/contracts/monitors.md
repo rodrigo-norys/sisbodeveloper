@@ -105,16 +105,16 @@ The settings of [002 contracts/platform-settings.md](../../002-commit-to-product
 
 | Setting | Read | Expected |
 |---|---|---|
-| root redirect | `GET https://sisbodeveloper.com.br/`, redirects not followed | `301`, `Location: https://sisbodeveloper.com.br/pt-br/` (002 FR-045) |
-| HTTPS only | `GET http://sisbodeveloper.com.br/pt-br/`, redirects not followed | a `3xx` whose `Location` is the same URL over `https` (002 FR-046) |
-| TLS 1.1 refused | a TLS connection to port 443 that offers only TLS 1.1, at OpenSSL security level 0 so that the client can offer it | the edge's `protocol version` alert; a completed handshake fails; any other error is `cannot read` (002 FR-046) |
-| HSTS | `Strict-Transport-Security` on `GET https://sisbodeveloper.com.br/pt-br/` | `max-age` of 6 months, read as 180 to 184 days, since Cloudflare gives the option in months; no `includeSubDomains`; no `preload` (002 FR-046) |
-| No-Sniff | `X-Content-Type-Options` on the same answer | `nosniff` (002 FR-046) |
-| DNSSEC | the domain's `A` query | `Status` 0 and `AD` true; any other `Status`, `AD` true included, fails (002 FR-047) |
-| CAA | the domain's `CAA` query | at least one `issue` record, and every `issue` and `issuewild` naming one of the authorities Cloudflare lists: `letsencrypt.org`, `pki.goog`, `ssl.com`, `sectigo.com` (002 FR-047) |
-| MX | the domain's `MX` query | one record of type 15, the only `MX` counted, preference 0, exchange `.` — the null MX of RFC 7505 (002 FR-047) |
-| SPF | the domain's `TXT` query | exactly one record that starts with `v=spf1`, and it is `v=spf1 -all` (002 FR-047) |
-| DMARC | `_dmarc`'s `TXT` query | a record that starts with `v=DMARC1` and holds `p=reject` (002 FR-047) |
+| root redirect | `GET https://sisbodeveloper.com.br/`, redirects not followed | `301`, `Location: https://sisbodeveloper.com.br/pt-br/` ([002 FR-045](../../002-commit-to-production/spec.md#functional-requirements)) |
+| HTTPS only | `GET http://sisbodeveloper.com.br/pt-br/`, redirects not followed | a `3xx` whose `Location` is the same URL over `https` ([002 FR-046](../../002-commit-to-production/spec.md#functional-requirements)) |
+| TLS 1.1 refused | a TLS connection to port 443 that offers only TLS 1.1, at OpenSSL security level 0 so that the client can offer it | the edge's `protocol version` alert; a completed handshake fails; any other error is `cannot read` ([002 FR-046](../../002-commit-to-production/spec.md#functional-requirements)) |
+| HSTS | `Strict-Transport-Security` on `GET https://sisbodeveloper.com.br/pt-br/` | `max-age` of 6 months, read as 180 to 184 days, since Cloudflare gives the option in months; no `includeSubDomains`; no `preload` ([002 FR-046](../../002-commit-to-production/spec.md#functional-requirements)) |
+| No-Sniff | `X-Content-Type-Options` on the same answer | `nosniff` ([002 FR-046](../../002-commit-to-production/spec.md#functional-requirements)) |
+| DNSSEC | the domain's `A` query | `Status` 0 and `AD` true; any other `Status`, `AD` true included, fails ([002 FR-047](../../002-commit-to-production/spec.md#functional-requirements)) |
+| CAA | the domain's `CAA` query | at least one `issue` record, and every `issue` and `issuewild` naming one of the authorities Cloudflare lists: `letsencrypt.org`, `pki.goog`, `ssl.com`, `sectigo.com` ([002 FR-047](../../002-commit-to-production/spec.md#functional-requirements)) |
+| MX | the domain's `MX` query | one record of type 15, the only `MX` counted, preference 0, exchange `.` — the null MX of RFC 7505 ([002 FR-047](../../002-commit-to-production/spec.md#functional-requirements)) |
+| SPF | the domain's `TXT` query | exactly one record that starts with `v=spf1`, and it is `v=spf1 -all` ([002 FR-047](../../002-commit-to-production/spec.md#functional-requirements)) |
+| DMARC | `_dmarc`'s `TXT` query | a record that starts with `v=DMARC1` and holds `p=reject` ([002 FR-047](../../002-commit-to-production/spec.md#functional-requirements)) |
 
 ### Lines
 
