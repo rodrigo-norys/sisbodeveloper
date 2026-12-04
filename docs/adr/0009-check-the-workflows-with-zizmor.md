@@ -13,7 +13,7 @@ GitHub workflows run with permissions over the repository, and the publication w
 
 The workflows and `dependabot.yml` are checked with [zizmor](https://docs.zizmor.sh/), in the quality gate, on the editor's machine and in CI, with the rules that run without network. It enters at an exact version in the hashed Python requirements file (`ADR-0008`, [001 FR-015](../../specs/001-repository-foundation/spec.md#functional-requirements), [002 FR-020](../../specs/002-commit-to-production/spec.md#functional-requirements)), and Dependabot updates it along with the other Python tools.
 
-**Weight it adds:** nothing to the page; it is a development tool, a binary distributed through PyPI, which runs in seconds.
+**Weight it adds:** nothing to the page; it is a development tool, a binary distributed through PyPI; its run over 002's two workflows and `dependabot.yml` took a median of 147 ms on the owner's machine and 211 ms on a GitHub-hosted runner, 10 runs each ([002 research §10](../../specs/002-commit-to-production/research.md#10-zizmor-in-the-gate-fr-015)).
 
 **What the platform would do instead:** CodeQL in the extended suite — 23 security queries for workflows, checked on 2026-10-27 — catches the event expression in `run:`, an action known to be vulnerable, cache poisoning by untrusted code, a workflow without explicit permissions and a secret in an artifact; it does not flag a `write-all`, a `read-all` or a write permission at the workflow level, nor the checkout's credential outside an artifact; whether a job's own permissions exceed its needs is checked by neither tool, and is left to review.
 

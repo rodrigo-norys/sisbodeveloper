@@ -1,0 +1,14 @@
+# Secrets never enter the inventory repository: the tokens are asked at application time.
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.token
+*token*.txt
+secrets/
+.vault-pass*
+vault-password*
+id_*
+!id_*.pub

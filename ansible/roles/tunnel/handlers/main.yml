@@ -1,0 +1,19 @@
+---
+- name: Reload the web user's units
+  ansible.builtin.systemd_service:
+    scope: user
+    daemon_reload: true
+  become: true
+  become_user: "{{ tunnel_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "{{ tunnel_runtime }}"
+
+- name: Restart the tunnel
+  ansible.builtin.systemd_service:
+    name: cloudflared.service
+    scope: user
+    state: restarted
+  become: true
+  become_user: "{{ tunnel_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "{{ tunnel_runtime }}"

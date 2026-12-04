@@ -1,0 +1,10 @@
+[Unit]
+Description=Pull the site's newest release every 5 minutes
+
+[Timer]
+OnCalendar=*:0/5
+RandomizedDelaySec=30
+Unit=site-release@pull.service
+
+[Install]
+WantedBy=timers.target

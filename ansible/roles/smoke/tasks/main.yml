@@ -1,0 +1,63 @@
+---
+- name: Read the site's users
+  ansible.builtin.getent:
+    database: passwd
+  when: not ansible_check_mode
+
+- name: Check the release pull
+  when: not ansible_check_mode
+  become: true
+  become_user: "{{ smoke_pull_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts.getent_passwd[smoke_pull_user][1] }}"
+  block:
+    - name: Require the pull's timer active
+      ansible.builtin.systemd_service:
+        name: site-release-pull.timer
+        scope: user
+      register: smoke_timer
+      changed_when: false
+      failed_when: smoke_timer.status.ActiveState != 'active'
+
+    - name: Run one pull, which installs a newer release as the timer would
+      ansible.builtin.systemd_service:
+        name: site-release@pull.service
+        scope: user
+        state: started
+      changed_when: false
+
+    - name: Require the pull to end in success
+      ansible.builtin.systemd_service:
+        name: site-release@pull.service
+        scope: user
+      register: smoke_pull
+      changed_when: false
+      failed_when: smoke_pull.status.Result != 'success'
+
+- name: Check the web server and the tunnel
+  when: not ansible_check_mode
+  become: true
+  become_user: "{{ smoke_web_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts.getent_passwd[smoke_web_user][1] }}"
+  block:
+    - name: Require each web unit active, within 60 seconds
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        scope: user
+      register: smoke_web_unit
+      changed_when: false
+      until: smoke_web_unit.status.ActiveState == 'active'
+      retries: 12
+      delay: 5
+      loop: "{{ smoke_web_units }}"
+
+    - name: Look for an installed release
+      ansible.builtin.stat:
+        path: /srv/site/current
+      register: smoke_current
+
+    - name: Require the web server to answer inside the pod
+      ansible.builtin.command: podman exec systemd-caddy wget -q -O /dev/null http://127.0.0.1:8080/version.json
+      changed_when: false
+      when: smoke_current.stat.exists

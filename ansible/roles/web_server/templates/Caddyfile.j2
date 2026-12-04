@@ -1,0 +1,41 @@
+{
+	admin off
+	auto_https off
+}
+
+(site_headers) {
+	header {
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+	}
+}
+
+:8080 {
+	bind 127.0.0.1
+	root * {{ web_server_site_root }}
+	import site_headers
+
+	@digested path /_astro/*
+	header @digested Cache-Control "public, max-age=31536000, immutable"
+	@revalidated not path /_astro/*
+	header @revalidated Cache-Control "public, max-age=0"
+
+	@not_found_pages path /pt-br/404/* /en/404/*
+	error @not_found_pages 404
+
+	file_server
+
+	handle_errors {
+		import site_headers
+		header Cache-Control "public, max-age=0"
+		@english path /en/*
+		handle @english {
+			rewrite * /en/404/index.html
+			file_server
+		}
+		handle {
+			rewrite * /pt-br/404/index.html
+			file_server
+		}
+	}
+}

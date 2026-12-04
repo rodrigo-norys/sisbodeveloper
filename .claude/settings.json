@@ -6,6 +6,11 @@
       "Bash(npm run verify -- --staged)",
       "Bash(npm run verify -- --history)",
       "Bash(npm test)",
+      "Bash(npm ci)",
+      "Bash(tools/gate/install/playwright.sh)",
+      "Bash(tools/python/install.sh)",
+      "Bash(tools/python/install-uv.sh)",
+      "Bash(tools/python/compile.sh)",
       "Bash(gh api --include repos/rodrigo-norys/sisbodeveloper)",
       "Bash(gh pr list --head *)",
       "WebSearch",
@@ -100,7 +105,11 @@
         "github.com",
         "api.github.com",
         "release-assets.githubusercontent.com",
-        "tuf-repo-cdn.sigstore.dev"
+        "tuf-repo-cdn.sigstore.dev",
+        "pypi.org",
+        "files.pythonhosted.org",
+        "cdn.playwright.dev",
+        "sisbodeveloper.com.br"
       ]
     }
   },

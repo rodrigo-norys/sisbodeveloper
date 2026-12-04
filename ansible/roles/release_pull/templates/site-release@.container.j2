@@ -1,0 +1,21 @@
+[Unit]
+Description=site-release %i
+
+[Container]
+Image=site-jobs.build
+Exec=%i
+ReadOnly=true
+DropCapability=all
+NoNewPrivileges=true
+UserNS=keep-id
+Volume=/srv/site:/srv/site
+Volume=/var/lib/site-release:/var/lib/site-release
+Secret=purge-token
+Environment=XDG_CACHE_HOME=/var/lib/site-release/cache
+Environment=SITE_RELEASE_REPOSITORY={{ release_pull_repository }}
+Environment=SITE_RELEASE_REPOSITORY_ID={{ release_pull_repository_id }}
+Environment=SITE_RELEASE_OWNER_ID={{ release_pull_owner_id }}
+Environment=CLOUDFLARE_ZONE_ID={{ release_pull_cloudflare_zone_id }}
+
+[Service]
+Type=oneshot

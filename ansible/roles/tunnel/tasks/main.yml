@@ -1,0 +1,80 @@
+---
+- name: Read the web user
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ tunnel_user }}"
+
+- name: Name the web user's home and runtime folders
+  ansible.builtin.set_fact:
+    tunnel_home: "{{ ansible_facts.getent_passwd[tunnel_user][4] }}"
+    tunnel_runtime: "/run/user/{{ ansible_facts.getent_passwd[tunnel_user][1] }}"
+
+- name: Create the web user's Quadlet folder
+  ansible.builtin.file:
+    path: "{{ tunnel_home }}/{{ item }}"
+    state: directory
+    owner: "{{ tunnel_user }}"
+    group: "{{ tunnel_user }}"
+    mode: '0700'
+  loop:
+    - .config
+    - .config/containers
+    - .config/containers/systemd
+
+- name: Write the pod and the tunnel's Quadlet units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "{{ tunnel_home }}/.config/containers/systemd/{{ item }}"
+    owner: "{{ tunnel_user }}"
+    group: "{{ tunnel_user }}"
+    mode: '0644'
+  loop:
+    - site-web.pod
+    - cloudflared.container
+  notify:
+    - Reload the web user's units
+    - Restart the tunnel
+
+- name: Look for the tunnel token's secret
+  ansible.builtin.command: podman secret exists tunnel-token
+  become: true
+  become_user: "{{ tunnel_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "{{ tunnel_runtime }}"
+  register: tunnel_secret
+  changed_when: false
+  failed_when: tunnel_secret.rc not in [0, 1]
+
+- name: Ask for the tunnel token, which never enters a repository
+  ansible.builtin.pause:
+    prompt: Cloudflare Tunnel token (not echoed)
+    echo: false
+  register: tunnel_token
+  no_log: true
+  when: tunnel_secret.rc == 1
+
+- name: Create the tunnel token's secret
+  ansible.builtin.command: podman secret create tunnel-token -
+  args:
+    stdin: "{{ tunnel_token.user_input }}"
+  become: true
+  become_user: "{{ tunnel_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "{{ tunnel_runtime }}"
+  no_log: true
+  changed_when: true
+  when: tunnel_secret.rc == 1
+  notify: Restart the tunnel
+
+- name: Flush the handlers before starting the tunnel
+  ansible.builtin.meta: flush_handlers
+
+- name: Start the tunnel
+  ansible.builtin.systemd_service:
+    name: cloudflared.service
+    scope: user
+    state: started
+  become: true
+  become_user: "{{ tunnel_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "{{ tunnel_runtime }}"

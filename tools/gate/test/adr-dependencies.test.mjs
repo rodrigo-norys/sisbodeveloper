@@ -47,4 +47,20 @@ describe('adr-dependencies check', () => {
     fixture.write('docs/adr/0015-a.md', adr('accepted', 'The parser is js-yaml, read from yamlparser.'));
     assert.equal(lines(await fixture.runCheck(adrDependencies)).length, 1);
   });
+
+  test('fails on a Python package in requirements/tools.in that no accepted ADR cites, citing it', async () => {
+    fixture.write('requirements/tools.in', 'ansible-core\nzizmor\n');
+    fixture.write('docs/adr/0009-a.md', adr('accepted', 'The workflows are checked with `zizmor`.'));
+    assert.deepEqual(lines(await fixture.runCheck(adrDependencies)), [
+      'adr-dependencies  requirements/tools.in:1  ansible-core is cited by no accepted ADR',
+    ]);
+  });
+
+  test('passes Python packages cited by accepted ADRs, in tools.in and pip.in', async () => {
+    fixture.write('requirements/tools.in', '# the tools\nzizmor\n');
+    fixture.write('requirements/pip.in', 'pip\n');
+    fixture.write('docs/adr/0009-a.md', adr('accepted', 'The workflows are checked with `zizmor`.'));
+    fixture.write('docs/adr/0010-a.md', adr('accepted', 'The file is installed with `pip` 26.1 or newer.'));
+    assert.deepEqual(lines(await fixture.runCheck(adrDependencies)), []);
+  });
 });

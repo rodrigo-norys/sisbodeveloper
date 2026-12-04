@@ -48,7 +48,7 @@ The gate checks the generated site with four development tools, in `node:test` t
 
 **Becomes possible:** testing the page's behavior on Chrome's and Safari's engines — Playwright's WebKit, which is not Safari: on Linux, where the gate runs it, what depends on the platform differs from Safari's, and the iPhone's Safari is what the owner checks on the device itself, by seeing and testing ([Principle VII](../../.specify/memory/constitution.md)) —; checking accessibility in both themes; generating the preview image with the same browser.
 
-**Becomes hard or impossible:** a fast gate: the browser is downloaded on the machine and in CI, and each browser test costs seconds. Animation can make a test flaky (`R-08` in `risks.md`).
+**Becomes hard or impossible:** a fast gate: the browser is downloaded on the machine and in CI, and each browser test costs time — the first, the page without script over 002's five pages, Chromium's launch included, took a median of 556 ms on the owner's machine and 1,598 ms on a GitHub-hosted runner, 10 runs each ([002 research §6](../../specs/002-commit-to-production/research.md#6-the-page-without-script-fr-008-fr-009)). Animation can make a test flaky (`R-08` in `risks.md`).
 
 **What must change with it:** CI installs the test browsers; the motion tests run with the reduced-motion preference or wait for the final state.
 

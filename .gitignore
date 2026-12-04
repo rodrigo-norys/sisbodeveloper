@@ -3,3 +3,6 @@
 .tools/
 node_modules/
 .claude/settings.local.json
+dist/
+.astro/
+__pycache__/
