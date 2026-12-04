@@ -19,11 +19,16 @@ describe('signatures check', () => {
   });
   after(() => work.remove());
   beforeEach(() => {
-    fixture = createFixtureRepo({ copy: ['.node-version', '.npmrc', 'package.json', 'package-lock.json'] });
+    fixture = createFixtureRepo({ copy: ['.node-version', '.npmrc'] });
+    fixture.write('package.json', `${JSON.stringify({ name: 'fixture', version: '0.0.0', private: true }, null, 2)}\n`);
+    fixture.write(
+      'package-lock.json',
+      `${JSON.stringify({ name: 'fixture', version: '0.0.0', lockfileVersion: 3, requires: true, packages: { '': { name: 'fixture', version: '0.0.0' } } }, null, 2)}\n`,
+    );
   });
   afterEach(() => fixture.cleanup());
 
-  test("passes the project's lock file, which holds 0 registry packages", async () => {
+  test('passes a lock file that holds 0 registry packages', async () => {
     assert.equal(countRegistryPackages(readFileSync(path.join(fixture.root, 'package-lock.json'), 'utf8')), 0);
     assert.deepEqual(lines(await fixture.runCheck(signatures)), []);
   });

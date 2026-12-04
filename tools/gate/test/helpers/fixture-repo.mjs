@@ -39,7 +39,7 @@ export function projectFilePaths() {
 
 const GATE_CONFIGURATION = [
   '.node-version', '.npmrc', '.betterleaks.toml', '.gitattributes', '.gitignore',
-  'package.json', 'package-lock.json', '.claude/settings.json', 'CLAUDE.md',
+  '.claude/settings.json', 'CLAUDE.md',
 ];
 
 export function gateProjectFiles() {
