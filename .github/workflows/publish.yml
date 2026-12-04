@@ -1,0 +1,102 @@
+name: publish
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+cache-mode: none
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: https://sisbodeveloper.com.br
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      TAG: v${{ github.run_number }}
+    steps:
+      - name: Read and record the live version before publishing
+        run: |
+          headers="$(mktemp)"
+          body="$(curl --silent --max-time 20 --dump-header "$headers" https://sisbodeveloper.com.br/version.json || true)"
+          version="$(printf '%s' "$body" | sed -n 's/.*"version":"\([^"]*\)".*/\1/p')"
+          header() { grep -i "^$1:" "$headers" | cut -d ' ' -f 2 | tr -d '\r' || true; }
+          line="$(date -u +%FT%TZ)  version=${version:--}  cf-ray=$(header cf-ray)  cf-cache-status=$(header cf-cache-status)"
+          echo "$line"
+          printf '    %s\n' "$line" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: npm ci
+      - name: Build the site with its version
+        run: |
+          test -n "$TAG"
+          SITE_VERSION="$TAG" npm run build
+      - name: Pack the site and write its digests
+        run: node tools/release/pack.mjs dist "$TAG" release
+      - name: Sign the provenance attestation
+        id: attest
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            release/site-${{ env.TAG }}.tar.gz
+            release/SHA256SUMS
+      - name: Keep the attestation bundle with the release
+        env:
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: cp "$BUNDLE" "release/site-$TAG.sigstore.json"
+      - name: Create the draft and attach the three files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" --draft --title "$TAG" --target "$GITHUB_SHA" --notes ''
+          gh release upload "$TAG" "release/site-$TAG.tar.gz" release/SHA256SUMS "release/site-$TAG.sigstore.json"
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release edit "$TAG" --draft=false
+      - name: Delete the draft after a failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null)" = 'true' ]; then
+            gh release delete "$TAG" --yes
+          fi
+
+  check:
+    needs: release
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      TAG: v${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Wait for the new version on the live site, then check the "not found" pages
+        run: node tools/release/check-live.mjs wait "$TAG"
