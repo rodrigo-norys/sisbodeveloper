@@ -43,7 +43,7 @@ Build the walking skeleton: a minimal page, in Portuguese and in English, travel
 | VII. The owner decides the visuals | Pass: the page has no style of its own, and the routes are ADR-0001's prefixes | Same |
 | VIII. Execution runs from start to finish | Pass: the owner's steps are recorded as such, and the tasks that depend on them wait | Same: the LinkedIn address, the GitHub and Cloudflare settings, the token's permission, the secrets on the server and the playbook are the owner's; the rest goes on |
 | Governance: architecture decisions | Pass: the plan relies on ADR-0001, ADR-0003, ADR-0004, ADR-0007, ADR-0008, ADR-0009, ADR-0010, ADR-0011, ADR-0013, ADR-0014, ADR-0020 and ADR-0021 and on `docs/decisions.md`; research cites them | Same; research adds what they leave open, among it the egress list for ADR-0003's firewall (research §15) |
-| Governance: stable identifiers | Pass: FR-001 to FR-052, none renumbered | Same; feature 001's requirements cited as links |
+| Governance: stable identifiers | Pass: FR-001 to FR-053, none renumbered | Same; feature 001's requirements cited as links |
 
 No violation; Complexity Tracking stays empty.
 

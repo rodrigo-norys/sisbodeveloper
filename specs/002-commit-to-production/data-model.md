@@ -32,7 +32,7 @@ The state the pull keeps ([contracts/server.md](contracts/server.md)).
 |---|---|
 | in use | the tag `/srv/site/current` points to |
 | previous | the tag kept for the rollback; every older release is removed; empty after the first install and after a rollback, and then a rollback fails and changes nothing (FR-041) |
-| withdrawn | the tags the owner rolled back from; never installed again by the pull (research §15) |
+| withdrawn | the tags the owner rolled back from; never installed again by the pull, and the folder of each removed at the rollback (research §15) |
 | state file | `state.json` in the service's state directory, written by renaming a complete new file over the old one |
 | repository identifiers | the numeric identifiers of this repository and of its owner, which the attestation's `sourceRepositoryIdentifier` and `sourceRepositoryOwnerIdentifier` must equal (FR-031); the `release_pull` role's defaults, read once with `gh api repos/<owner>/<repo> --jq '.id, .owner.id'` when T068 writes the role; public, they name no infrastructure; overridden only in T075's test (research §15) |
 
