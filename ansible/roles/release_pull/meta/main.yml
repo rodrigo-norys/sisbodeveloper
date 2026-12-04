@@ -1,0 +1,11 @@
+---
+galaxy_info:
+  author: Rodrigo Norys
+  description: The site's server, role release_pull
+  license: MIT
+  min_ansible_version: '2.22'
+  platforms:
+    - name: EL
+      versions:
+        - '10'
+dependencies: []

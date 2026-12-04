@@ -1,0 +1,39 @@
+---
+- name: Reload the web server's units
+  ansible.builtin.systemd_service:
+    scope: user
+    daemon_reload: true
+  become: true
+  become_user: "{{ web_server_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "{{ web_server_runtime }}"
+
+- name: Restart Caddy
+  ansible.builtin.systemd_service:
+    name: caddy.service
+    scope: user
+    state: restarted
+  become: true
+  become_user: "{{ web_server_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "{{ web_server_runtime }}"
+
+- name: Reload Caddy
+  ansible.builtin.systemd_service:
+    name: caddy.service
+    scope: user
+    state: reloaded
+  become: true
+  become_user: "{{ web_server_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "{{ web_server_runtime }}"
+
+- name: Purge the edge cache
+  ansible.builtin.systemd_service:
+    name: site-release@purge.service
+    scope: user
+    state: started
+  become: true
+  become_user: "{{ web_server_pull_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "{{ web_server_pull_runtime }}"

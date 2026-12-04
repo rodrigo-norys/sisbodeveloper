@@ -1,0 +1,123 @@
+---
+- name: Require the zone identifier from the inventory
+  ansible.builtin.assert:
+    that: release_pull_cloudflare_zone_id | length > 0
+    fail_msg: Set release_pull_cloudflare_zone_id in the private inventory
+
+- name: Read the pull's user
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ release_pull_user }}"
+
+- name: Name the pull's home and runtime folders
+  ansible.builtin.set_fact:
+    release_pull_home: "{{ ansible_facts.getent_passwd[release_pull_user][4] }}"
+    release_pull_runtime: "/run/user/{{ ansible_facts.getent_passwd[release_pull_user][1] }}"
+
+- name: Create the site's folders, labeled for the containers
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ release_pull_user }}"
+    group: "{{ release_pull_user }}"
+    mode: "{{ item.mode }}"
+    setype: container_file_t
+  loop:
+    - { path: /srv/site, mode: '0755' }
+    - { path: /srv/site/releases, mode: '0755' }
+    - { path: /var/lib/site-release, mode: '0700' }
+    - { path: /var/lib/site-release/cache, mode: '0700' }
+
+- name: Create the user's configuration folders
+  ansible.builtin.file:
+    path: "{{ release_pull_home }}/{{ item }}"
+    state: directory
+    owner: "{{ release_pull_user }}"
+    group: "{{ release_pull_user }}"
+    mode: '0700'
+  loop:
+    - .config
+    - .config/site-jobs
+    - .config/containers
+    - .config/containers/systemd
+    - .config/systemd
+    - .config/systemd/user
+
+- name: Copy the jobs' image sources
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ release_pull_home }}/.config/site-jobs/{{ item }}"
+    owner: "{{ release_pull_user }}"
+    group: "{{ release_pull_user }}"
+    mode: '0644'
+  loop:
+    - Containerfile
+    - site_release.py
+  notify:
+    - Reload the pull's units
+    - Rebuild the jobs' image
+
+- name: Write the Quadlet units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "{{ release_pull_home }}/.config/containers/systemd/{{ item }}"
+    owner: "{{ release_pull_user }}"
+    group: "{{ release_pull_user }}"
+    mode: '0644'
+  loop:
+    - site-jobs.build
+    - site-release@.container
+  notify: Reload the pull's units
+
+- name: Write the pull's timer
+  ansible.builtin.template:
+    src: site-release-pull.timer.j2
+    dest: "{{ release_pull_home }}/.config/systemd/user/site-release-pull.timer"
+    owner: "{{ release_pull_user }}"
+    group: "{{ release_pull_user }}"
+    mode: '0644'
+  notify: Reload the pull's units
+
+- name: Look for the purge token's secret
+  ansible.builtin.command: podman secret exists purge-token
+  become: true
+  become_user: "{{ release_pull_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "{{ release_pull_runtime }}"
+  register: release_pull_purge_secret
+  changed_when: false
+  failed_when: release_pull_purge_secret.rc not in [0, 1]
+
+- name: Ask for the purge token, which never enters a repository
+  ansible.builtin.pause:
+    prompt: Cloudflare token with the Cache Purge permission only (not echoed)
+    echo: false
+  register: release_pull_purge_token
+  no_log: true
+  when: release_pull_purge_secret.rc == 1
+
+- name: Create the purge token's secret
+  ansible.builtin.command: podman secret create purge-token -
+  args:
+    stdin: "{{ release_pull_purge_token.user_input }}"
+  become: true
+  become_user: "{{ release_pull_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "{{ release_pull_runtime }}"
+  no_log: true
+  changed_when: true
+  when: release_pull_purge_secret.rc == 1
+
+- name: Flush the handlers before enabling the timer
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable and start the pull's timer
+  ansible.builtin.systemd_service:
+    name: site-release-pull.timer
+    scope: user
+    enabled: true
+    state: started
+  become: true
+  become_user: "{{ release_pull_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "{{ release_pull_runtime }}"

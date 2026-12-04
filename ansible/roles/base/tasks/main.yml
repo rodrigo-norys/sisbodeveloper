@@ -1,0 +1,57 @@
+---
+- name: Require the administration user and its key from the inventory
+  ansible.builtin.assert:
+    that:
+      - base_admin_user | length > 0
+      - base_admin_authorized_key | length > 0
+    fail_msg: Set base_admin_user and base_admin_authorized_key in the private inventory
+
+- name: Update the system's packages
+  ansible.builtin.dnf:
+    name: '*'
+    state: latest
+    update_only: true
+
+- name: Install Podman, the time service and acl for becoming the containers' users
+  ansible.builtin.dnf:
+    name:
+      - podman
+      - chrony
+      - acl
+    state: present
+
+- name: Keep the clock synchronized
+  ansible.builtin.systemd_service:
+    name: chronyd
+    enabled: true
+    state: started
+
+- name: Write the administration user's authorized key
+  ansible.builtin.template:
+    src: authorized_keys.j2
+    dest: "/home/{{ base_admin_user }}/.ssh/authorized_keys"
+    owner: "{{ base_admin_user }}"
+    group: "{{ base_admin_user }}"
+    mode: '0600'
+
+- name: Create the unprivileged users that run the site's containers
+  ansible.builtin.user:
+    name: "{{ item }}"
+    shell: /sbin/nologin
+    create_home: true
+  loop: "{{ base_site_users }}"
+
+- name: Start each user's manager at boot
+  ansible.builtin.command: loginctl enable-linger {{ item }}
+  args:
+    creates: "/var/lib/systemd/linger/{{ item }}"
+  loop: "{{ base_site_users }}"
+
+- name: Allow SSH by key only, and never as root
+  ansible.builtin.template:
+    src: sshd-site.conf.j2
+    dest: /etc/ssh/sshd_config.d/10-site.conf
+    owner: root
+    group: root
+    mode: '0600'
+  notify: Restart sshd

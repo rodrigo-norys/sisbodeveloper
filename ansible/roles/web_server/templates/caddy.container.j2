@@ -1,0 +1,18 @@
+[Unit]
+Description=Caddy, the site's web server
+
+[Container]
+Image=docker.io/library/caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+Pod=site-web.pod
+User={{ web_server_container_uid }}
+ReadOnly=true
+DropCapability=all
+NoNewPrivileges=true
+Volume=/srv/site:/srv/site:ro
+Volume={{ web_server_home }}/.config/caddy:/etc/caddy:ro,Z
+Tmpfs=/data
+Tmpfs=/config
+ReloadSignal=SIGUSR1
+
+[Install]
+WantedBy=default.target

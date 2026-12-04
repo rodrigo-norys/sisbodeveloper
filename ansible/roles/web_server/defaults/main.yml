@@ -1,0 +1,5 @@
+---
+web_server_user: site-web
+web_server_pull_user: site-release
+web_server_site_root: /srv/site/current
+web_server_container_uid: 65534

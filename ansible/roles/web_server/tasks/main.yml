@@ -1,0 +1,70 @@
+---
+- name: Read the web and pull users
+  ansible.builtin.getent:
+    database: passwd
+
+- name: Name the users' home and runtime folders
+  ansible.builtin.set_fact:
+    web_server_home: "{{ ansible_facts.getent_passwd[web_server_user][4] }}"
+    web_server_runtime: "/run/user/{{ ansible_facts.getent_passwd[web_server_user][1] }}"
+    web_server_pull_runtime: "/run/user/{{ ansible_facts.getent_passwd[web_server_pull_user][1] }}"
+
+- name: Read Caddy's image from its Quadlet unit, the one place it is pinned
+  ansible.builtin.set_fact:
+    web_server_image: "{{ lookup('ansible.builtin.template', 'caddy.container.j2') | regex_search('(?m)^Image=(\\S+)$', '\\1') | first }}"
+
+- name: Create the web server's folders
+  ansible.builtin.file:
+    path: "{{ web_server_home }}/{{ item }}"
+    state: directory
+    owner: "{{ web_server_user }}"
+    group: "{{ web_server_user }}"
+    mode: '0755'
+  loop:
+    - .config
+    - .config/caddy
+    - .config/containers
+    - .config/containers/systemd
+
+- name: Write the Caddyfile, validated in the same image before it replaces the old one
+  ansible.builtin.template:
+    src: Caddyfile.j2
+    dest: "{{ web_server_home }}/.config/caddy/Caddyfile"
+    owner: "{{ web_server_user }}"
+    group: "{{ web_server_user }}"
+    mode: '0644'
+    validate: >-
+      podman run --rm --network none --read-only -v %s:/etc/caddy/Caddyfile:ro,Z
+      {{ web_server_image }} caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+  become: true
+  become_user: "{{ web_server_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "{{ web_server_runtime }}"
+  notify:
+    - Reload Caddy
+    - Purge the edge cache
+
+- name: Write Caddy's Quadlet unit
+  ansible.builtin.template:
+    src: caddy.container.j2
+    dest: "{{ web_server_home }}/.config/containers/systemd/caddy.container"
+    owner: "{{ web_server_user }}"
+    group: "{{ web_server_user }}"
+    mode: '0644'
+  notify:
+    - Reload the web server's units
+    - Restart Caddy
+    - Purge the edge cache
+
+- name: Flush the handlers before starting Caddy
+  ansible.builtin.meta: flush_handlers
+
+- name: Start Caddy
+  ansible.builtin.systemd_service:
+    name: caddy.service
+    scope: user
+    state: started
+  become: true
+  become_user: "{{ web_server_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "{{ web_server_runtime }}"

@@ -1,0 +1,6 @@
+---
+smoke_pull_user: site-release
+smoke_web_user: site-web
+smoke_web_units:
+  - caddy.service
+  - cloudflared.service

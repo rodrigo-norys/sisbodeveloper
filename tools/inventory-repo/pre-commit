@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# The private inventory repository's pre-commit hook: refuses a commit that stages a secret.
+set -euo pipefail
+
+readonly PROJECT_FOLDER='sisbodeveloper'
+
+root="$(git rev-parse --show-toplevel)"
+project="$root/$PROJECT_FOLDER"
+scanner="$project/.tools/betterleaks"
+config="$project/.betterleaks.toml"
+
+if [[ ! -x "$scanner" ]]; then
+  echo "pre-commit: Betterleaks is not installed; run $PROJECT_FOLDER/tools/gate/install/betterleaks.sh" >&2
+  exit 1
+fi
+if [[ ! -f "$config" ]]; then
+  echo "pre-commit: $PROJECT_FOLDER/.betterleaks.toml not found; update the submodule" >&2
+  exit 1
+fi
+
+no_ignore_file="$(mktemp -d)"
+trap 'rm -rf "$no_ignore_file"' EXIT
+
+if ! "$scanner" git --pre-commit --staged --config "$config" --no-banner --no-color --redact \
+  --ignore-gitleaks-allow --gitleaks-ignore-path "$no_ignore_file" --exit-code 1 "$root"; then
+  echo "pre-commit: a secret is staged; the commit is refused" >&2
+  exit 1
+fi
