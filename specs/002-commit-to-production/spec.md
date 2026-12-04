@@ -22,6 +22,10 @@
 
 - Q: How does the owner get back into the Cloudflare, GitHub and Registro.br accounts if the security key is lost? → A: Each of them, and each e-mail account their recovery goes through, has two physical security keys and its recovery codes on paper, kept apart from the keys; once a year, with the review of the [threat model](../../docs/threat-model.md), the owner signs in to each with the second key and confirms the codes are where they are kept. Where the keys and the codes are kept, and each account's recovery steps, live only in the owner's private repository.
 
+### Session 2026-12-04
+
+- Q: When the owner asks the server to roll back and no previous release is kept, what should the rollback do? → A: Refuse: the live site stays as it is, nothing is marked withdrawn or purged, and the command fails with a message saying no previous release is kept.
+
 ## User Scenarios & Testing *(mandatory)*
 
 The owner is the only person who writes, maintains and publishes the site (C-02) and holds every account involved (C-01); the agent, Claude Code, writes the code under the permissions of feature 001. The agent never reaches the server, because opening SSH and running the playbook are denied to it ([001 FR-022](../001-repository-foundation/spec.md#functional-requirements), ADR-0008), and its GitHub token has no administration permission ([001 FR-025](../001-repository-foundation/spec.md#functional-requirements)). So the owner applies the playbook from the owner's machine, the repository settings on GitHub and the Cloudflare configuration in its dashboard (`docs/decisions.md`, *Cloudflare, what stays off*). A step that waits for the owner blocks only what depends on it, and the rest goes on (Principle VIII).
@@ -128,6 +132,7 @@ The server is provisioned by versioned roles, from a private inventory. On a sch
 15. **Given** a request made during a switch, **When** it is answered, **Then** the response comes whole from one release, never mixed.
 16. **Given** the owner's rollback away from a release, **When** the pull runs again, **Then** it does not reinstall that release, and a release with a higher number is installed as usual.
 17. **Given** a service of the site that does not come up after the playbook is applied, **When** the playbook ends, **Then** the run fails, naming the unit.
+18. **Given** no previous release kept on the server, **When** the owner requests a rollback, **Then** it fails, saying no previous release is kept, and the release in use, the withdrawn releases and the cache stay as they were.
 
 ---
 
@@ -256,7 +261,7 @@ After each switch, the server purges the edge cache, and the publication workflo
 - **FR-038**: A scheduled service on the server, run every 5 minutes, in a rootless container with a read-only image, no capability, no new privileges and no root inside (ADR-0021), and with no GitHub credential, MUST list the releases through GitHub's public API, with no token, and go through those numbered above the one in use, from highest to lowest; the "latest" mark is never read (ADR-0004).
 - **FR-039**: For each release, the service MUST verify the attestation through the attached bundle, as FR-031 states, the digest of each file and the tag number in `version.json`, and discard the release on any mismatch, without blocking the next one.
 - **FR-040**: The service MUST install the first release that passes, switch the site at once, so that a request is always answered whole from one release, and keep the previous release.
-- **FR-041**: The service MUST never move to an older release on its own: with no release that passes, or only older ones, the live site carries on. The rollback the owner requests on the server MUST switch to the previous release at once and mark the release it left as withdrawn; the service MUST never install a withdrawn release.
+- **FR-041**: The service MUST never move to an older release on its own: with no release that passes, or only older ones, the live site carries on. The rollback the owner requests on the server MUST switch to the previous release at once and mark the release it left as withdrawn; the service MUST never install a withdrawn release. With no previous release kept, the rollback MUST fail, saying no previous release is kept, and change nothing: no switch, no release marked withdrawn and no purge.
 - **FR-042**: After each switch, and after each application of the playbook that changes the web server's configuration, the server MUST purge the zone's Cloudflare cache with a token that only has permission to purge the cache, stored only on the server; the zone identifier, which is not a secret, comes from the private inventory (`docs/decisions.md`, *Cloudflare, edge cache*).
 
 **Serving the site**

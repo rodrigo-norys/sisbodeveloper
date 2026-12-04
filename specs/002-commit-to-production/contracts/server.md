@@ -9,11 +9,11 @@ One Python program, run in the jobs' image by AlmaLinux 10's default Python, 3.1
 | Command | Who runs it | Does |
 |---|---|---|
 | `site-release pull` | the timer, every 5 minutes | lists the releases, checks and installs the highest one that passes (research §15); with nothing to install, exits 0 and changes nothing |
-| `site-release rollback` | the owner, on the server | switches to the previous release, records the one it left as withdrawn, purges the cache |
+| `site-release rollback` | the owner, on the server | switches to the previous release, records the one it left as withdrawn, purges the cache; with no previous release kept, exits 1, saying so in the user's journal, and changes nothing: no switch, no release withdrawn, no purge (FR-041) |
 | `site-release purge` | the switch, the rollback and the web server role's handler | purges the zone's cache |
 | `site-release status` | the owner | writes the release in use, the previous one and the withdrawn ones to the user's journal |
 
-Exit codes: 0 when the command did what it says or had nothing to do; 1 when a step failed, with the reason in the user's journal. A discarded release is not a failure of `pull`: it is logged, and the next candidate is tried.
+Exit codes: 0 when the command did what it says or had nothing to do; 1 when a step failed, with the reason in the user's journal. A discarded release is not a failure of `pull`: it is logged, and the next candidate is tried. A `rollback` with no previous release kept is a failure, not nothing to do.
 
 ## Files
 
