@@ -31,7 +31,7 @@ Passes on the project. Each scenario's failing sample is built by the suites at 
 
 ### Story 2 — only a green PR reaches `main` (owner and agent)
 
-1. **Owner**: adds the Workflows permission to the agent's token, and applies the GitHub settings of [contracts/platform-settings.md](contracts/platform-settings.md) that a private repository accepts.
+1. **Owner**: confirms that the credential of their own push can change workflow files (FR-018), and applies the GitHub settings of [contracts/platform-settings.md](contracts/platform-settings.md) that a private repository accepts.
 2. The agent opens, through `/suggest-prs`, a PR with the workflows; CI runs `gate` and `server-python`, and `dependency-review` cannot pass until the repository is public (research §21).
 3. **Owner**: runs `git fetch origin '+refs/pull/*/head:refs/remotes/origin/pull/*'`, so the scan reads the commits GitHub keeps for each PR, then `npm run verify -- --history`, and makes the repository public only when it passes; in the same pass, turns on CodeQL, secret scanning with push protection, private vulnerability reporting and the ruleset (research §21).
 4. Prove each scenario from outside — a red PR, a direct push, a vulnerable dependency, a secret in a push, a fork PR — and record it in [verification.md](verification.md).

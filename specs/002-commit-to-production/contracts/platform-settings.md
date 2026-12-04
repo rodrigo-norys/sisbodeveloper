@@ -22,11 +22,11 @@ GitHub's repository settings, the Cloudflare configuration and the accounts live
 | Environment `production` | deployment branches: `main` only | FR-027 |
 | Visibility | public, only in the order of [research §21](../research.md) | FR-017 |
 
-## The agent's token
+## The owner's push
 
 | Setting | Value | Requirement |
 |---|---|---|
-| Workflows | read and write, added to the permissions of [001 FR-025](../../001-repository-foundation/spec.md#functional-requirements) | FR-018 |
+| Workflow files | the credential of the owner's own push adds and updates them: the `workflow` scope of an OAuth or classic token, or the Workflows permission at write level of a fine-grained one; the agent's token of [001 FR-025](../../001-repository-foundation/spec.md#functional-requirements) gains nothing | FR-018 |
 
 ## Accounts
 
