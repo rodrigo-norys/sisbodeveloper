@@ -10,6 +10,9 @@ updates:
       npm-minor-and-patch:
         update-types: [minor, patch]
         exclude-patterns: ['@astrojs/compiler-rs']
+    ignore:
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: github-actions
     directory: /
