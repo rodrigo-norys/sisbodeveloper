@@ -1,0 +1,25 @@
+---
+import Document from './Document.astro';
+import { homePath, languages, type LanguageCode } from '../i18n/languages.ts';
+
+interface Props {
+  language: LanguageCode;
+}
+
+const LINKEDIN_PROFILE = 'https://www.linkedin.com/in/rodrigo-norys/';
+const contactLabel: Record<LanguageCode, string> = { 'pt-br': 'Contato', en: 'Contact' };
+
+const { language } = Astro.props;
+const otherLanguages = languages.filter((candidate) => candidate.code !== language);
+---
+
+<Document language={language} title="Rodrigo Norys">
+  <a href={LINKEDIN_PROFILE}>{contactLabel[language]}</a>
+  {
+    otherLanguages.map((other) => (
+      <a href={homePath(other.code)} hreflang={other.code} lang={other.code}>
+        {other.name}
+      </a>
+    ))
+  }
+</Document>

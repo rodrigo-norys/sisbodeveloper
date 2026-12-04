@@ -1,0 +1,23 @@
+---
+import { homePath, type LanguageCode } from '../i18n/languages.ts';
+
+interface Props {
+  language: LanguageCode;
+  title: string;
+}
+
+const { language, title } = Astro.props;
+---
+
+<!doctype html>
+<html lang={language}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+  </head>
+  <body>
+    <a href={homePath(language)}>Rodrigo Norys</a>
+    <slot />
+  </body>
+</html>
