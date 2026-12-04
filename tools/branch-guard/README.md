@@ -51,6 +51,7 @@ to it.
 | Any write after the branch changed under a running Spec Kit command | Claude Code hook |
 | `git checkout`, `git switch` and hook bypasses (`--no-verify`, `-n`, `core.hooksPath`) by the agent | Claude Code hook |
 | Committing staged files of another feature's `specs/` | git `pre-commit` |
+| Committing when the gate's staged checks fail, or when Node or the gate is missing (`node tools/gate/cli.mjs --staged`) | git `pre-commit` |
 
 `git commit` and `git push` always ask the owner (`permissions.ask`).
 

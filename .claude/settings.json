@@ -1,9 +1,108 @@
 {
   "permissions": {
+    "allow": [
+      "Read(./**)",
+      "Bash(npm run verify)",
+      "Bash(npm run verify -- --staged)",
+      "Bash(npm run verify -- --history)",
+      "Bash(npm test)",
+      "Bash(gh api --include repos/rodrigo-norys/sisbodeveloper)",
+      "Bash(gh pr list --head *)",
+      "WebSearch",
+      "WebFetch(domain:docs.github.com)",
+      "WebFetch(domain:developers.cloudflare.com)",
+      "WebFetch(domain:caddyserver.com)",
+      "WebFetch(domain:docs.astro.build)",
+      "WebFetch(domain:docs.ansible.com)",
+      "WebFetch(domain:docs.astral.sh)",
+      "WebFetch(domain:docs.zizmor.sh)",
+      "WebFetch(domain:docs.python.org)",
+      "WebFetch(domain:exiftool.org)",
+      "WebFetch(domain:motion.dev)",
+      "WebFetch(domain:healthchecks.io)",
+      "WebFetch(domain:almalinux.org)",
+      "WebFetch(domain:eemeli.org)",
+      "WebFetch(domain:developer.mozilla.org)",
+      "WebFetch(domain:www.w3.org)",
+      "WebFetch(domain:www.rfc-editor.org)",
+      "WebFetch(domain:web.dev)",
+      "WebFetch(domain:www.memorysafety.org)"
+    ],
     "ask": [
       "Bash(git commit *)",
-      "Bash(git push *)"
-    ]
+      "Bash(git push *)",
+      "Bash(git push)",
+      "Bash(gh pr create *)",
+      "Edit(./tools/branch-guard/**)",
+      "Edit(./.git/hooks/**)",
+      "Edit(./.claude/settings.json)",
+      "Edit(./.claude/settings.local.json)"
+    ],
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Read(**/*.p12)",
+      "Read(**/*.pfx)",
+      "Read(~/.ssh/**)",
+      "Read(~/.claude/.credentials.json)",
+      "Read(~/.config/gh/**)",
+      "Read(~/.git-credentials)",
+      "Read(~/.netrc)",
+      "Read(~/.npmrc)",
+      "Read(~/.gnupg/**)",
+      "Bash(gh auth *)",
+      "Bash(git credential*)",
+      "Bash(git config *credential*)",
+      "Bash(secret-tool *)",
+      "Bash(git push *--force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * -f)",
+      "Bash(git push * -f *)",
+      "Bash(git push *+*)",
+      "Bash(git push *--mirror*)",
+      "Bash(ssh *)",
+      "Bash(scp *)",
+      "Bash(sftp *)",
+      "Bash(rsync *)",
+      "Bash(sshpass *)",
+      "Bash(ssh-copy-id *)",
+      "Bash(mosh *)",
+      "Bash(ansible *)",
+      "Bash(ansible-playbook *)"
+    ],
+    "disableBypassPermissionsMode": "disable"
+  },
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "allowUnsandboxedCommands": false,
+    "autoAllowBashIfSandboxed": false,
+    "filesystem": {
+      "denyRead": ["~/"],
+      "allowRead": [
+        ".",
+        "~/.nvm/versions/node/v26.13.1",
+        "~/.local/bin/claude",
+        "~/.local/share/claude/versions"
+      ],
+      "denyWrite": [
+        "./tools/branch-guard",
+        "./.git/hooks",
+        "./.claude/settings.json",
+        "./.claude/settings.local.json"
+      ]
+    },
+    "network": {
+      "allowedDomains": [
+        "registry.npmjs.org",
+        "github.com",
+        "api.github.com",
+        "release-assets.githubusercontent.com",
+        "tuf-repo-cdn.sigstore.dev"
+      ]
+    }
   },
   "hooks": {
     "PreToolUse": [

@@ -114,6 +114,12 @@ mkdir -p "$sandbox/.claude" "$sandbox/tools" "$sandbox/specs/001-alpha" "$sandbo
 cp -R "$root/.claude/skills" "$sandbox/.claude/skills"
 cp "$root/.claude/settings.json" "$sandbox/.claude/settings.json"
 cp -R "$root/tools/branch-guard" "$sandbox/tools/branch-guard"
+mkdir -p "$sandbox/tools/gate"
+cat > "$sandbox/tools/gate/cli.mjs" <<'EOF'
+import { appendFileSync } from 'node:fs';
+if (process.env.GATE_STUB_LOG) appendFileSync(process.env.GATE_STUB_LOG, `${process.argv.slice(2).join(' ')}\n`);
+process.exit(Number(process.env.GATE_STUB_EXIT ?? 0));
+EOF
 [[ ! -f "$root/.gitignore" ]] || cp "$root/.gitignore" "$sandbox/.gitignore"
 printf '# Alpha\n' > "$sandbox/specs/001-alpha/spec.md"
 printf '# Beta\n' > "$sandbox/specs/002-beta/spec.md"
@@ -217,6 +223,19 @@ check "pre-commit refuses staged specs of another feature" commit_is_refused
 git -C "$sandbox" restore --staged specs/001-alpha/stray.md
 rm -f -- "$sandbox/specs/001-alpha/stray.md"
 check "pre-commit accepts the bound feature" git -C "$sandbox" commit -q -m "docs: add gamma spec"
+gate_calls="$sandbox/.git/gate-stub-calls"
+printf 'note\n' > "$sandbox/notes.md"
+git -C "$sandbox" add notes.md
+check "pre-commit runs the gate when nothing in specs/ is staged" env GATE_STUB_LOG="$gate_calls" git -C "$sandbox" commit -q -m "docs: add notes"
+check "pre-commit runs the gate over the staged content" grep -qx -- '--staged' "$gate_calls"
+printf 'more\n' >> "$sandbox/notes.md"
+git -C "$sandbox" add notes.md
+gate_failure_refuses() { ! env GATE_STUB_EXIT=1 git -C "$sandbox" commit -q -m "docs: refused by the gate"; }
+check "pre-commit refuses a commit when the gate fails" gate_failure_refuses
+mv "$sandbox/tools/gate/cli.mjs" "$sandbox/tools/gate/cli.mjs.away"
+missing_gate_refuses() { ! git -C "$sandbox" commit -q -m "docs: no gate"; }
+check "pre-commit fails when the gate is missing" missing_gate_refuses
+mv "$sandbox/tools/gate/cli.mjs.away" "$sandbox/tools/gate/cli.mjs"
 
 section "Verification gate (throwaway repository)"
 printf '\n' >> "$sandbox/.specify/scripts/bash/setup-plan.sh"

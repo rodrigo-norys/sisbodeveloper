@@ -1,0 +1,34 @@
+title = "sisbodeveloper secret rules"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "cloudflare-tunnel-token"
+description = "Cloudflare Tunnel token: base64 of a JSON object starting with {\"a\":\""
+regex = '''eyJhIjoi[A-Za-z0-9+/]{40,}={0,2}'''
+keywords = ["eyjhijoi"]
+
+[[rules]]
+id = "cloudflare-tunnel-credentials-file"
+description = "Cloudflare Tunnel credentials file with the TunnelSecret field filled"
+regex = '''"TunnelSecret"\s*:\s*"[A-Za-z0-9+/=]{20,}"'''
+keywords = ["tunnelsecret"]
+
+[[rules]]
+id = "cloudflare-tunnel-cert"
+description = "Cloudflare Tunnel cert.pem with content between the ARGO TUNNEL TOKEN markers"
+regex = '''-----BEGIN ARGO TUNNEL TOKEN-----\s*[A-Za-z0-9+/=\s]{20,}-----END ARGO TUNNEL TOKEN-----'''
+keywords = ["argo tunnel token"]
+
+[[rules]]
+id = "claude-oauth-access-token"
+description = "OAuth access token of a Claude subscription"
+regex = '''sk-ant-oat01-[A-Za-z0-9_\-]{80,}'''
+keywords = ["sk-ant-oat01-"]
+
+[[rules]]
+id = "claude-oauth-refresh-token"
+description = "OAuth refresh token of a Claude subscription"
+regex = '''sk-ant-ort01-[A-Za-z0-9_\-]{80,}'''
+keywords = ["sk-ant-ort01-"]

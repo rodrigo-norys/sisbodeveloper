@@ -58,7 +58,7 @@ Examples, with placeholders:
 
 ```text
 secrets  scripts/deploy.sh:12  github-pat
-addresses  docs/notes.md:40  <address> in fc00::/7
+addresses  docs/notes.md:40  private address in fc00::/7
 metadata  public/resume.pdf [PDF:Author]  author field
 metadata  public/resume.pdf [PDF:Author]  author field, earlier revision
 identifiers  docs/architecture.md:<line>  <identifier> does not resolve

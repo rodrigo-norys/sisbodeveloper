@@ -1,2 +1,5 @@
 .specify/extensions/.cache/
 .fact-checks/
+.tools/
+node_modules/
+.claude/settings.local.json

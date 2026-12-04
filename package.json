@@ -1,0 +1,10 @@
+{
+  "name": "sisbodeveloper",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "verify": "node tools/gate/cli.mjs",
+    "test": "node --test \"tools/gate/test/**/*.test.mjs\""
+  }
+}

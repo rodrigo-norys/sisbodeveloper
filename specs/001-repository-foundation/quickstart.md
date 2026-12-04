@@ -17,7 +17,7 @@ Phase 1 of [plan.md](plan.md): what the owner sets up once, and the scenarios th
 1. **Tools**: `bash tools/gate/install/betterleaks.sh` and `bash tools/gate/install/exiftool.sh`. Each refuses to install when the integrity differs from the recorded one.
 2. **Hooks**: `tools/branch-guard/guard.sh install`, which installs the `pre-commit` hook that runs the gate's staged checks, then `tools/branch-guard/guard.sh verify`.
 3. **Repository** (FR-014): the owner creates the GitHub repository, private, in their own name, with their own login, outside the agent.
-4. **Token** (FR-025): the owner creates a fine-grained token limited to this repository, with an expiration date and only Contents (read and write), Pull requests (read and write) and Metadata (read); exports it as `GH_TOKEN` in the environment Claude Code starts from; and adds the masking to their user-level settings, `~/.claude/settings.json`: a `sandbox.credentials.envVars` entry for `GH_TOKEN` with `"mode": "mask"` and `injectHosts` for `api.github.com` and `github.com`, plus `sandbox.network.tlsTerminate`. The gate does not read this file.
+4. **Token** (FR-025): the owner creates a fine-grained token limited to this repository, with an expiration date and only Contents (read), Pull requests (read and write) and Metadata (read); exports it as `GH_TOKEN` in the environment Claude Code starts from; and adds the masking to their user-level settings, `~/.claude/settings.json`: a `sandbox.credentials.envVars` entry for `GH_TOKEN` with `"mode": "mask"` and `injectHosts` for `api.github.com` and `github.com`, plus `sandbox.network.tlsTerminate`. The gate does not read this file.
 5. **Permissions of the `adr-fact-check` subagent**: the owner writes its rules in `.claude/settings.json`, from their own analysis.
 
 ## Runs
@@ -46,10 +46,10 @@ Each scenario runs in a temporary copy of the repository built by the tests, nev
 | 2 | a secret added in one commit and removed in the next, another introduced in a merge, and another in a commit that only a ref not checked out reaches | `--history` fails on each, citing the commit, the file and the line |
 | 3 | `/suggest-commits` with a finding | no plan |
 | 3 | a plan of three commits whose second fails in `pre-commit` | the branch back at its start, the changes kept, commit 2 named |
-| 3 | a plan's compound command in Claude Code's `dontAsk` mode | denied, nothing committed or pushed |
+| 3 | a plan's compound command in Claude Code's `dontAsk` mode | denied, nothing committed or opened |
 | 3 | a hand commit with a staged secret | the `pre-commit` hook refuses it, citing the file and the line |
 | 4 | a dependency with `^`, Node different from `.node-version`, npm 11.14, a dependency no ADR cites | the gate fails on each, citing what failed |
-| 4 | a lock file with a package whose integrity was changed | `npm audit signatures` fails, and so does the gate |
+| 4 | a registry package whose registry signature does not verify, served by a local registry with its own signing key (changing the integrity in the lock file does not make the audit fail: [research.md](research.md) §8) | `npm audit signatures` fails, and so does the gate |
 | 4 | a file saved with CRLF, committed | `git ls-files --eol` shows `i/lf` |
 | 5 | a removed requirement still cited, a nonexistent ADR, an ignored path, a principle numeral the constitution lacks, a link whose spec number differs from its folder | the gate fails on each, naming the file and the identifier |
 | 6 | a new session in the repository | the constitution in context through `CLAUDE.md`'s import |

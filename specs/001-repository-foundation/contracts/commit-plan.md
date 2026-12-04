@@ -1,6 +1,6 @@
 # Contract: the compound commands of the two skills
 
-The commands `/suggest-commits` and `/suggest-prs` run (FR-011, FR-012, FR-013). Each plan is shown in the chat first, and then runs as one compound command; the owner's one acceptance is Claude Code's permission prompt on that command, which matches an ask rule of the project (`Bash(git commit *)` or `Bash(git push *)`). No confirmation in the chat comes before it.
+The commands `/suggest-commits` and `/suggest-prs` run (FR-011, FR-012, FR-013). Each plan is shown in the chat first, and then runs as one compound command; the owner's one acceptance is Claude Code's permission prompt on that command, which matches an ask rule of the project (`Bash(git commit *)` or `Bash(gh pr create *)`). No confirmation in the chat comes before it.
 
 ## `/suggest-commits`
 
@@ -34,12 +34,23 @@ start=$(git rev-parse HEAD) && (
 gh api --include repos/<owner>/<repo>
 ```
 
-   With the `GitHub-Authentication-Token-Expiration` header 14 days or fewer away, the plan shows the date; with the date past, the skill stops before the push and says the token must be renewed. If the header does not come with the fine-grained token, the task goes back to the owner (FR-013).
-2. Shows the plan: the branch, the PR title and the description.
-3. Runs it as one compound command:
+   With the `GitHub-Authentication-Token-Expiration` header 14 days or fewer away, the plan shows the date. An expired token gets `401` and `Bad credentials`, with no header (research §12): the skill stops before opening the PR and says the token must be renewed. If the call succeeds and the header does not come with the fine-grained token, the task goes back to the owner (FR-013).
+   Then it looks for a PR already open for the branch; with one open, it shows its number and address and stops, with no plan:
 
 ```bash
-git push --set-upstream origin <branch> && gh pr create --base main --head <branch> --title "<type>(<scope>): <description>" --body-file - <<'EOF'
+gh pr list --head <branch> --state open --json number,url --jq '.[] | "#\(.number) \(.url)"'
+```
+
+2. Shows the plan: the branch, the PR title and the description. The owner pushes the branch from their own terminal, since git over HTTPS cannot carry the masked token (research §12); when the remote-tracking branch `origin/<branch>` does not stand at `HEAD`, the plan also shows the push command for the owner to run before accepting:
+
+```bash
+git -C <repository path> push --set-upstream origin <branch>
+```
+
+3. Runs it as one compound command, which opens nothing unless the branch on GitHub stands at `HEAD`:
+
+```bash
+[ "$(git rev-parse HEAD)" = "$(git rev-parse --verify --quiet origin/<branch>)" ] && gh pr create --base main --head <branch> --title "<type>(<scope>): <description>" --body-file - <<'EOF'
 <description>
 EOF
 ```

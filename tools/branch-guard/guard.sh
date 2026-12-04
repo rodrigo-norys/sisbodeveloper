@@ -248,20 +248,18 @@ hook_claude() {
   exit 0
 }
 
-hook_pre_commit() {
-  local root branch binding file
+check_staged_specs() {
+  local root="$1" branch binding file
   local -a staged outside
-  root="$(git rev-parse --show-toplevel)"
-  [[ ! -f "$(git rev-parse --git-dir)/MERGE_HEAD" ]] || exit 0
   mapfile -t staged < <(git -C "$root" diff --cached --name-only --no-renames -- specs/)
-  (( ${#staged[@]} )) || exit 0
+  (( ${#staged[@]} )) || return 0
   branch="$(guard_current_branch "$root")"
   binding="$(guard_binding_of "$root" "$branch")"
   outside=()
   for file in "${staged[@]}"; do
     [[ -n "$binding" && "$file" == "$binding/"* ]] || outside+=("$file")
   done
-  (( ${#outside[@]} )) || exit 0
+  (( ${#outside[@]} )) || return 0
   {
     if [[ -n "$binding" ]]; then
       printf 'branch-guard: branch %s is bound to %s, but these staged files belong to other specs:\n' "$branch" "$binding"
@@ -271,7 +269,30 @@ hook_pre_commit() {
     printf '  %s\n' "${outside[@]}"
     printf 'Unstage them (git restore --staged <path>) or commit them on their own branch.\n'
   } >&2
-  exit 1
+  return 1
+}
+
+run_staged_gate() {
+  local root="$1" gate="$1/tools/gate/cli.mjs"
+  if ! command -v node >/dev/null 2>&1; then
+    printf 'branch-guard: node is not on PATH, so the gate cannot check this commit; use the Node that .node-version names\n' >&2
+    return 1
+  fi
+  if [[ ! -f "$gate" ]]; then
+    printf 'branch-guard: the gate tools/gate/cli.mjs is missing, so this commit cannot be checked\n' >&2
+    return 1
+  fi
+  (cd "$root" && node "$gate" --staged)
+}
+
+hook_pre_commit() {
+  local root
+  root="$(git rev-parse --show-toplevel)"
+  if [[ ! -f "$(git rev-parse --git-dir)/MERGE_HEAD" ]]; then
+    check_staged_specs "$root" || exit 1
+  fi
+  run_staged_gate "$root" || exit 1
+  exit 0
 }
 
 hook_post_checkout() {

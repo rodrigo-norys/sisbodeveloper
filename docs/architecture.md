@@ -95,7 +95,7 @@ The ADR index and the decisions too small for an ADR, under the same names, are 
 ### Publishing a change
 
 1. The owner edits content or code and runs the quality gate, through `/suggest-commits`.
-2. Opens the PR, through `/suggest-prs`; CI runs the same gate.
+2. Pushes the branch from their own terminal and opens the PR, through `/suggest-prs`; CI runs the same gate.
 3. With the gate green, the PR enters the protected main branch.
 4. CI runs the publication build, without the escape and without cache, and publishes the immutable release with the digest of each file and the provenance attestation.
 5. The server goes through the releases above the one in use, from highest to lowest, and installs the first one that passes the provenance attestation, the digests and the tag number inside `version.json`; it switches the site at once, keeping the previous one, and purges the Cloudflare cache.

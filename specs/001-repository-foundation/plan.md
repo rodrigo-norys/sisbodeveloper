@@ -24,7 +24,9 @@ The gate is written in JavaScript modules for the pinned Node, with no npm depen
 
 **Project Type**: repository tooling — a command-line gate, install scripts, git hook integration and the agent's configuration, skills and subagent.
 
-**Performance Goals**: targets, to be measured during implementation and recorded with method and sample: the `pre-commit` offline checks under 10 s for a typical commit; the full gate under 60 s on the current repository. The history scan runs once, with no target.
+**Performance Goals**: targets: the `pre-commit` offline checks under 10 s for a typical commit; the full gate under 60 s on the current repository. The history scan runs once, with no target. Measured on 2026-12-02 on the owner's laptop (Intel Core i7-1185G7, 8 threads), with the gate of `f904c2d` plus the `secrets` check reading the project's rules from the index in staged mode, both targets hold:
+  - the full gate, 15 checks, on the project at `f904c2d`: 10 runs, median 0.73 s, from 0.54 s to 0.83 s;
+  - the `pre-commit` checks (`--staged`, 14 checks) over each of the 16 commits of `001-repository-foundation` after `6b39d66`, first parent only, replayed in a clone with `HEAD` at the commit's parent and the index at the commit, 3 runs each: median 0.63 s, largest 0.79 s; the commits go from 1 file and 2 changed lines (`f904c2d`) to 22 files and 1,052 changed lines (`bfd18d0`, 0.79 s).
 
 **Constraints**: the `pre-commit` checks need no network; the gate fails rather than warns (Principle IV); the gate never reads the owner's user-level agent settings (FR-024); no topology in any versioned file; versioned text in English (ADR-0016), dates in YYYY-MM-DD; the agent's terminal commands run in Claude Code's sandbox (FR-029), so every path and domain the gate and the tools need is declared with its reason.
 
