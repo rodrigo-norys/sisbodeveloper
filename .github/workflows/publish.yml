@@ -36,7 +36,9 @@ jobs:
           body="$(curl --silent --max-time 20 --dump-header "$headers" https://sisbodeveloper.com.br/version.json || true)"
           version="$(printf '%s' "$body" | sed -n 's/.*"version":"\([^"]*\)".*/\1/p')"
           header() { grep -i "^$1:" "$headers" | cut -d ' ' -f 2 | tr -d '\r' || true; }
-          line="$(date -u +%FT%TZ)  version=${version:--}  cf-ray=$(header cf-ray)  cf-cache-status=$(header cf-cache-status)"
+          ray="$(header cf-ray)"
+          cache_status="$(header cf-cache-status)"
+          line="$(date -u +%FT%TZ)  version=${version:--}  cf-ray=${ray:--}  cf-cache-status=${cache_status:--}"
           echo "$line"
           printf '    %s\n' "$line" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
