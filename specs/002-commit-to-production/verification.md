@@ -6,6 +6,92 @@ Each entry: the scenario, the date, the command as run and the lines of the outp
 
 ## Entries
 
+### Story 2 — the throwaway PR of T053
+
+Scenarios 1, 3, 5, 6 and 8 share one sample: branch `t053-proof`, never merged, with one commit the owner made by hand with `git commit --no-verify`, and PR #7, closed after the proof and its branch deleted. The commit, `4f0cdb1`, rebased as `76f01c5` after #8, added `.github/workflows/t053-proof.yml` — triggered only by `workflow_dispatch`, so it never ran — with `uses: actions/checkout@v7` and `run: echo "${{ github.event.pull_request.title }}"`, and `lodash` 4.17.20 as a development dependency.
+
+### Story 2, scenario 1 — the merge of a PR with a red gate is refused
+
+- **Date:** 2026-12-07, by the owner, on PR #7 (T053).
+- **Command:** the PR's merge box, after CI.
+- **Result:** `Some checks were not successful — 1 failing`, `verify / gate (pull_request) Failing`, *Required*; the *Squash and merge* button disabled.
+
+### Story 2, scenario 2 — a direct push to `main` is refused, the owner's included
+
+- **Date:** 2026-12-07, by the owner, in their own terminal (T053).
+- **Sample:** a commit outside any PR, built on `main` without moving a branch: `git commit-tree -p origin/main -m "chore(t053): a direct push to main, refused" "origin/main^{tree}"`, which gave `7cbe459`.
+- **Command:** `git push origin 7cbe4597d06c9462b9ea1d1c7a5eb04c8ac6e6ed:refs/heads/main`.
+- **Result:** refused, on each of the ruleset's rules:
+
+  ```text
+  remote: error: GH013: Repository rule violations found for refs/heads/main.
+  remote: - Changes must be made through a pull request.
+  remote: - 3 of 3 required status checks are expected.
+  remote: - Code scanning is waiting for results from CodeQL for the commit 7cbe459.
+   ! [remote rejected] 7cbe4597d06c9462b9ea1d1c7a5eb04c8ac6e6ed -> main (push declined due to repository rule violations)
+  ```
+
+- **Also:** `git push origin t053-proof:main`, the head of PR #7, was refused with `Required status check "gate" is failing.`
+
+### Story 2, scenario 3 — a PR that brings a dependency with a known vulnerability is rejected
+
+- **Date:** 2026-12-07, on PR #7's CI, by the owner (T053).
+- **First result, a defect:** `dependency-review` passed — `Dependency review did not detect any vulnerable packages with severity level "low" or higher.` —, though `gh api repos/rodrigo-norys/sisbodeveloper/dependency-graph/compare/7234b4d…4f0cdb1` reported the change as `"scope":"development"` with `GHSA-35jh-r3h4-6jhm high`, `GHSA-r5fr-rjxr-66jc high`, `GHSA-29mw-wpgm-hmr9 moderate` and `GHSA-xxjr-mmjv-4gpg moderate`. The action's `fail-on-scopes` defaults to `runtime` (`src/schemas.ts` at the pinned v5.0.1), and every npm package of this project is a development dependency.
+- **Fix:** PR #8, `ebbc039`, sets `fail-on-scopes: runtime, development, unknown` ([research.md](research.md) §9).
+- **Command:** PR #7 rebased onto `ebbc039` and pushed; its CI ran again.
+- **Result:** `dependency-review` failed:
+
+  ```text
+  package-lock.json » lodash@4.17.20 – Command Injection in lodash (high severity)
+  package-lock.json » lodash@4.17.20 – lodash vulnerable to Code Injection via `_.template` imports key names (high severity)
+  package-lock.json » lodash@4.17.20 – Regular Expression Denial of Service (ReDoS) in lodash (moderate severity)
+  package-lock.json » lodash@4.17.20 – Lodash has Prototype Pollution Vulnerability in `_.unset`, `_.omit`, and `_.pullAt` functions (moderate severity)
+  Error: Dependency review detected vulnerable packages.
+  ```
+
+  The PR was then closed without merging.
+
+### Story 2, scenario 4 — the push of a secret is blocked
+
+- **Date:** 2026-12-07, by the owner, in their own terminal, on `t053-proof` (T053).
+- **Sample:** a fake token built at run time in the classic personal access token format, `ghp_`, 30 random base62 characters and their CRC32 in 6 base62 characters, 40 in all; never a live credential. Written to `t053-secret.txt` and committed with `--no-verify`, the local hook's secret check skipped, so the push itself is what is tested.
+- **Command:** `git push origin t053-proof`.
+- **Result:** blocked; the commit never reached GitHub, and was then dropped with `git reset --hard HEAD~1`, the link to allow the secret left unopened:
+
+  ```text
+  remote: error: GH013: Repository rule violations found for refs/heads/t053-proof.
+  remote: - GITHUB PUSH PROTECTION
+  remote:     - Push cannot contain secrets
+  remote:       —— GitHub Personal Access Token ——————————————————————
+  remote:          - commit: 325e214fac7e1fcaf45407b4249ff97f46415251
+  remote:            path: t053-secret.txt:1
+  ```
+
+### Story 2, scenarios 5, 6 and 8 — a commit made without the hook is failed by the same checks in CI
+
+- **Date:** 2026-12-07, on PR #7's CI, by the owner (T053).
+- **Command:** the `gate` job's `npm run verify`, on a GitHub-hosted runner.
+- **Result:** the gate failed, citing the workflow for the action pinned by tag (scenario 5) and the expression inside `run:` (scenario 6), and the dependency no accepted ADR cites; the commit had skipped the hook (scenario 8):
+
+  ```text
+  adr-dependencies  package.json:16  lodash is cited by no accepted ADR
+  workflows  .github/workflows/t053-proof.yml:16  template-injection: code injection via template expansion
+  workflows  .github/workflows/t053-proof.yml:13  unpinned-uses: unpinned action reference
+  gate  full: 26 checks, 3 findings, 0 notices
+  Error: Process completed with exit code 1.
+  ```
+
+### Story 2, scenario 7 — a fork's workflows run only after the owner's approval
+
+- **Date:** 2026-12-07, by the owner, in their own terminal (T053).
+- **Sample:** none: a fork's PR needs an account other than the owner's, so the scenario is proven by reading the setting through the API, as T053 allows.
+- **Command:** `gh api repos/rodrigo-norys/sisbodeveloper/actions/permissions/fork-pr-contributor-approval`.
+- **Result:** every external contributor's run waits for approval ([contracts/platform-settings.md](contracts/platform-settings.md)):
+
+  ```json
+  { "approval_policy": "all_external_contributors" }
+  ```
+
 ### Story 2, scenario 11 — a Python package published less than 7 days ago is refused
 
 - **Date:** 2026-12-04, at 16:01 UTC, on the owner's machine (T038).
