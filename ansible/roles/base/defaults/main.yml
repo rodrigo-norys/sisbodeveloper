@@ -1,6 +1,7 @@
 ---
 base_admin_user: ''
 base_admin_authorized_key: ''
+base_extra_packages: []
 base_site_users:
   - site-release
   - site-web
