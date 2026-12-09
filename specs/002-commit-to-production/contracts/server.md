@@ -36,7 +36,7 @@ Quadlet files in each user's `~/.config/containers/systemd/`; linger starts each
 | `site-release` | `site-release@.container` | `site-release %i` in the jobs' image, `Type=oneshot`, `UserNS=keep-id`, `Environment=XDG_CACHE_HOME=/var/lib/site-release/cache`, `/srv/site` and `/var/lib/site-release` read-write (research §15) |
 | `site-release` | `site-release-pull.timer` | `OnCalendar=*:0/5`, `RandomizedDelaySec=30`, starting `site-release@pull.service` |
 | `site-web` | `site-web.pod` | the pod of the tunnel and the web server, with no port published |
-| `site-web` | `cloudflared.container` | `tunnel run --token-file /run/secrets/tunnel-token --no-autoupdate`; `Restart=on-failure` (research §14) |
+| `site-web` | `cloudflared.container` | `tunnel --no-autoupdate run --token-file /run/secrets/tunnel-token`; `Restart=on-failure` (research §14) |
 | `site-web` | `caddy.container` | Caddy with the project's Caddyfile, `/srv/site` read-only, `User=` a numeric UID, `ReloadSignal=SIGUSR1` (research §16) |
 
 ## The smoke
