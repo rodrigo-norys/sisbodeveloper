@@ -23,23 +23,50 @@
   loop:
     - .config
     - .config/caddy
+    - .config/caddy-candidate
     - .config/containers
     - .config/containers/systemd
 
-- name: Write the Caddyfile, validated in the same image before it replaces the old one
+- name: Write the candidate Caddyfile, outside the folder Caddy reads
   ansible.builtin.template:
     src: Caddyfile.j2
-    dest: "{{ web_server_home }}/.config/caddy/Caddyfile"
+    dest: "{{ web_server_home }}/.config/caddy-candidate/Caddyfile"
     owner: "{{ web_server_user }}"
     group: "{{ web_server_user }}"
     mode: '0644'
-    validate: >-
-      podman run --rm --network none --read-only -v %s:/etc/caddy/Caddyfile:ro,Z
-      {{ web_server_image }} caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
+- name: Validate the candidate in Caddy's own image
+  ansible.builtin.command:
+    argv:
+      - podman
+      - run
+      - --rm
+      - --network
+      - none
+      - --read-only
+      - --volume
+      - "{{ web_server_home }}/.config/caddy-candidate/Caddyfile:/etc/caddy/Caddyfile:ro,Z"
+      - "{{ web_server_image }}"
+      - caddy
+      - validate
+      - --config
+      - /etc/caddy/Caddyfile
+      - --adapter
+      - caddyfile
   become: true
   become_user: "{{ web_server_user }}"
   environment:
     XDG_RUNTIME_DIR: "{{ web_server_runtime }}"
+  changed_when: false
+
+- name: Replace the Caddyfile with the validated candidate
+  ansible.builtin.copy:
+    src: "{{ web_server_home }}/.config/caddy-candidate/Caddyfile"
+    dest: "{{ web_server_home }}/.config/caddy/Caddyfile"
+    remote_src: true
+    owner: "{{ web_server_user }}"
+    group: "{{ web_server_user }}"
+    mode: '0644'
   notify:
     - Reload Caddy
     - Purge the edge cache
