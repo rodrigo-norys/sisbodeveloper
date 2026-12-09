@@ -15,17 +15,17 @@
 
 - name: Create the web server's folders
   ansible.builtin.file:
-    path: "{{ web_server_home }}/{{ item }}"
+    path: "{{ web_server_home }}/{{ item.path }}"
     state: directory
     owner: "{{ web_server_user }}"
     group: "{{ web_server_user }}"
-    mode: '0755'
+    mode: "{{ item.mode }}"
   loop:
-    - .config
-    - .config/caddy
-    - .config/caddy-candidate
-    - .config/containers
-    - .config/containers/systemd
+    - { path: .config, mode: '0700' }
+    - { path: .config/caddy, mode: '0755' }
+    - { path: .config/caddy-candidate, mode: '0755' }
+    - { path: .config/containers, mode: '0700' }
+    - { path: .config/containers/systemd, mode: '0700' }
 
 - name: Write the candidate Caddyfile, outside the folder Caddy reads
   ansible.builtin.template:
