@@ -4,17 +4,17 @@ ansible-compat==26.11.1 \
     --hash=sha256:d22e0a48d8d79e727b0f56db3573b02bde2189b5bfbef067230a34c0bcbff94a \
     --hash=sha256:ed9717fde1705a58678c1503e46316a36f7392229c2444d2b2f1b6de12be9f25
     # via ansible-lint
-ansible-core==2.22.0 \
-    --hash=sha256:8285d4cc81c3e3eb2d954e75531724fe0ae154d228475638123451f034a74657 \
-    --hash=sha256:bf50b4a0cfa985e30585c7ba301897ea7050d224ca49d2816cab10e33a160e1c
+ansible-core==2.22.1 \
+    --hash=sha256:12faa3d9d61e4334bc8b38be6bb896196feafd240778c119f31e901329a79b59 \
+    --hash=sha256:6e6d1a811f23e811b3279ffc18d856a885647402f60d342276885ba9d5e70475
     # via
-    #   -r requirements/tools.in
+    #   -r tools.in
     #   ansible-compat
     #   ansible-lint
 ansible-lint==26.11.1 \
     --hash=sha256:4264fcad6c1e9eb4f1d8ee369302d0d908e9397338f3fb20814071cae5ad2d4f \
     --hash=sha256:c1d2c1cec0448ffae4df0d8960114936c403343fe988dccd9e609726fe851ffa
-    # via -r requirements/tools.in
+    # via -r tools.in
 attrs==26.1.0 \
     --hash=sha256:c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309 \
     --hash=sha256:d03ceb89cb322a8fd706d4fb91940737b6642aa36998fe130a9bc96c985eff32
@@ -726,4 +726,4 @@ zizmor==1.33.1 \
     --hash=sha256:e31d5e0950fbbabd7b499a63950f10565c30c50ca8a1937a1121f547e2ce3c94 \
     --hash=sha256:eaaeb5c4c4947fe4a29d69e90f45cd31bd68a7cb99f3171e4d32199761cb8aba \
     --hash=sha256:f4458e4d845075a2238aee01874d1fbab4e4ba3983d844415dcb4f7bcd61ee08
-    # via -r requirements/tools.in
+    # via -r tools.in
