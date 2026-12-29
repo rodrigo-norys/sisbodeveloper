@@ -217,7 +217,7 @@ description: "Task list for feature 002-commit-to-production"
 - [X] T079 [US5] **Owner:** create the remotely-managed tunnel in Cloudflare, with the public hostname and the service of [contracts/platform-settings.md](contracts/platform-settings.md), and keep its token where the inventory says (FR-045)
 - [X] T080 [US5] **Owner:** apply the playbook with both roles; prove scenario 8 of story 5 on the server — the web server cannot write in the site, and its admin API does not listen —, see the web server read the release folder under SELinux in enforcing mode, and record it in the private inventory repository; depends on T078 and T079
 - [X] T081 [US5] **Owner:** apply the Cloudflare rows of [contracts/platform-settings.md](contracts/platform-settings.md) — the redirect, SSL/TLS and HSTS, DNSSEC with the DS at Registro.br, CAA, SPF, DMARC and the null MX, the cache rules, the Browser Cache TTL at Respect Existing Headers, the URL rewrite, Tiered Cache, the performance settings, what stays off and AI Crawl Control —; if the dashboard does not offer an edge time of 1 year, set it through the API or decide another value ([research.md](research.md) §17; FR-045 to FR-049)
-- [ ] T082 [US5] **Owner:** put two physical security keys as second factors on the Cloudflare, GitHub and Registro.br accounts and on each e-mail account their recovery goes through — on GitHub, beside the TOTP app GitHub requires first —, keep each account's recovery codes on paper, apart from the keys, record where they are kept and each account's recovery steps in the private repository, and sign in to each account once with the second key and check each list of codes, recording the proof there too; if an account does not take a second physical key, stop and take it to the owner (FR-050, research §22)
+- ~~T082 [US5] **Owner:** put two physical security keys as second factors on the accounts~~ Removed on 2026-12-29: the owner decided not to add them, and the requirement left the spec.
 - [ ] T083 [US5] Prove scenarios 1 to 7 and 9 to 17 of story 5 from outside, and record each in [verification.md](verification.md) with the command run (FR-052); for scenario 14, prove that the query string is gone before the cache, and if the proof fails, take the alternative of [research.md](research.md) §17 to the owner; for scenario 18, the owner stops the web server on the server, the page is requested from outside and recorded in [verification.md](verification.md), and the owner starts it again, recording the server side in the private inventory repository; depends on T080 and T081
 
 **Checkpoint**: 100% of the missing URLs answer 404 with the right language's page, and none answers 200 (SC-004).
@@ -273,7 +273,7 @@ description: "Task list for feature 002-commit-to-production"
 - **US2 (P1)**: after US1, whose checks the gate runs in CI. T047 to T049 and T052 are the owner's; T053 waits for T052.
 - **US3 (P2)**: after US1 and US2; the first release waits for the repository to be public (T052). T059 is the owner's.
 - **US4 (P2)**: its code and suites after US2's Python tools (T038); its proof on the server after US3 (T060). T072 to T075 are the owner's.
-- **US5 (P2)**: its roles beside US4; its proof after US4 (T074). T079 to T082 are the owner's.
+- **US5 (P2)**: its roles beside US4; its proof after US4 (T074). T079 to T081 are the owner's; T082 was removed.
 - **US6 (P3)**: after US3, US4 and US5.
 
 ### Within Each User Story
