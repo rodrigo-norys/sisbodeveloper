@@ -240,7 +240,7 @@ description: "Task list for feature 002-commit-to-production"
 
 - [X] T085 [US6] Write `tools/release/check-live.mjs`, with the reads, the 30-minute deadline and the 404 requests of [contracts/release.md](contracts/release.md) ([data-model.md](data-model.md) `Publication check.moment`, `Publication check.version`, `Publication check.datacenter` and `Publication check.cache state`; FR-051); depends on T084
 - [X] T086 [US6] Add to `.github/workflows/publish.yml` the first read, as the first step of the `release` job, and the `check` job after it, with a timeout that covers its 30 minutes and no `${{ github.event.* }}` inside `run:`, its values passed through `env:`, so that zizmor passes (FR-014, FR-051); depends on T085
-- [ ] T087 [US6] Prove scenarios 1 to 5 of story 6: a normal publication; a publication with the owner's timer stopped on the server, which fails and is notified; a publication with the purge token replaced by an invalid one, which fails; the purge token refused for another Cloudflare action, tried by the owner and recorded without the token; and a missing URL on the live site. The checks made from outside go into [verification.md](verification.md), and those made inside the server into the private inventory repository; depends on T075, T083 and T086
+- [X] T087 [US6] Prove scenarios 1 to 5 of story 6: a normal publication; a publication with the owner's timer stopped on the server, which fails and is notified; a publication with the purge token replaced by an invalid one, which fails; the purge token refused for another Cloudflare action, tried by the owner and recorded without the token; and a missing URL on the live site. The checks made from outside go into [verification.md](verification.md), and those made inside the server into the private inventory repository; depends on T075, T083 and T086
 
 **Checkpoint**: a merge shows on the live site within 30 minutes, with no action from the owner after it (SC-002).
 
@@ -252,9 +252,9 @@ description: "Task list for feature 002-commit-to-production"
 
 - [X] T088 Update `tools/gate/test/registry.test.mjs` to the registry of both contracts: feature 001's fifteen checks and the eleven of [contracts/gate-checks.md](contracts/gate-checks.md), each with its modes
 - [X] T089 Measure the `pre-commit` checks on a typical commit and the full gate on the project, now with the site checks, and record each in [plan.md](plan.md) *Performance Goals* with method, sample size and the commit measured; take the result to the owner, who judges it against ADR-0007's reassessment trigger (Principle I)
-- [ ] T090 Run the steps of [quickstart.md](quickstart.md) not yet covered by a suite or an earlier task, and confirm each gives its expected result
-- [ ] T091 Confirm that [verification.md](verification.md) holds no record of a check made inside the server, and that the gate passes over it (SC-006)
-- [ ] T092 Run `npm run verify`, `npm test` and `tools/branch-guard/guard.sh verify` on the finished feature; all three pass, with no check downgraded and no finding silenced (Principle IV)
+- [X] T090 Run the steps of [quickstart.md](quickstart.md) not yet covered by a suite or an earlier task, and confirm each gives its expected result
+- [X] T091 Confirm that [verification.md](verification.md) holds no record of a check made inside the server, and that the gate passes over it (SC-006)
+- [X] T092 Run `npm run verify`, `npm test` and `tools/branch-guard/guard.sh verify` on the finished feature; all three pass, with no check downgraded and no finding silenced (Principle IV)
 
 ---
 

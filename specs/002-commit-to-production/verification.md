@@ -377,3 +377,57 @@ Scenarios 1 to 4, 6, 7 and 9 to 17 were run on 2026-12-29, from 16:16 UTC, on th
   down    16:19:11Z  /pt-br/ 200 age: 883 HIT   /en/ 200 age: 883 HIT   /en/outage-3824/ 502
   up      16:22:21Z  /pt-br/ 200 age: 1073 HIT  /en/ 200 age: 1073 HIT  /en/outage-3824/ 404 MISS
   ```
+
+### Story 6, scenario 1 — a normal publication passes once the new version is live
+
+- **Date:** 2026-12-29, on run #8 of `publish.yml`, from the merge of #10 (T087).
+- **Command:** the `check` job's `node tools/release/check-live.mjs wait v8`, and the `release` job's first read.
+- **Result:** the run ended *Success* in 4 min 52 s. The datacenter that answered `v7` from its cache answered `v8` with a `MISS`, which shows the switch and the purge; three of the nine reads of the `check` job:
+
+  ```text
+  2026-12-29T15:07:23Z  version=v7  cf-ray=a719b6d03e59a70a-DFW  cf-cache-status=HIT
+  2026-12-29T15:10:54Z  version=v7  cf-ray=a719bbf71c2e66e3-DFW  cf-cache-status=HIT
+  2026-12-29T15:11:24Z  version=v8  cf-ray=a719bcb3188966e3-DFW  cf-cache-status=MISS
+  ```
+
+### Story 6, scenario 2 — a version absent from the live site after 30 minutes fails the workflow
+
+- **Date:** 2026-12-29, on run #9 of `publish.yml`, dispatched on `main` with the pull stopped on the server by the owner (T087).
+- **Command:** the `check` job's `node tools/release/check-live.mjs wait v9`; and the run's jobs and steps, read with `curl -sS https://api.github.com/repos/rodrigo-norys/sisbodeveloper/actions/runs/52566951528/jobs`.
+- **Result:** the release was published, the live site stayed on `v8`, and the check ended in failure once its 30 minutes were over:
+
+  ```text
+  release  success  2026-12-29T16:45:03Z  2026-12-29T16:45:29Z
+  check    failure  2026-12-29T16:45:36Z  2026-12-29T17:15:23Z
+  ```
+
+  GitHub notified the owner of the failed run by e-mail, as the owner confirmed on the same day.
+
+### Story 6, scenario 3 — a purge that fails leaves the live site on the previous version, and the check fails
+
+- **Date:** 2026-12-29, on run #10 of `publish.yml`, dispatched on `main` with the purge token replaced on the server by an invalid one (T087).
+- **Command:** the `check` job's `node tools/release/check-live.mjs wait v10`; the run's jobs, read as in scenario 2, on run 52579213019; and `curl -sSi https://sisbodeveloper.com.br/version.json` after the run.
+- **Result:** the server installed `v10` during the check, and its purge was refused, as the private inventory repository records. The edge kept answering `v8` from its cache, and the check failed:
+
+  ```text
+  release  success  2026-12-29T17:51:39Z  2026-12-29T17:52:01Z
+  check    failure  2026-12-29T17:52:07Z  2026-12-29T18:21:55Z
+
+  2026-12-29T18:37:02Z  {"version":"v8"}  age: 12338  cf-ray: a71ae9ee2bebf744-GIG  cf-cache-status: HIT
+  ```
+
+  Three of the check's reads, the first before the install and the other two after it:
+
+  ```text
+  2026-12-29T17:52:16Z  version=v8  cf-ray=a71aa85489ad0f79-EWR  cf-cache-status=HIT
+  2026-12-29T17:53:46Z  version=v8  cf-ray=a71aaa8c2f3125d1-IAD  cf-cache-status=HIT
+  2026-12-29T17:59:47Z  version=v8  cf-ray=a71ab35c0b65e54b-IAD  cf-cache-status=HIT
+  ```
+
+  With the real token back and the cache purged, the live site answered `{"version":"v10"}` with a `MISS`, at 19:01 UTC.
+
+### Story 6, scenario 5 — the check requests a nonexistent URL, and the answer is 404 with the "not found" page
+
+- **Date:** 2026-12-29, on run #8 of `publish.yml` (T087).
+- **Command:** the same step, which, once the version is live, requests a random address under `/pt-br/` and another under `/en/`, and exits with 1 unless each answers 404 with the page of its language.
+- **Result:** the step ended with no failure line, and the job *Success*. Story 5's scenarios 2 and 3 show the two pages.
