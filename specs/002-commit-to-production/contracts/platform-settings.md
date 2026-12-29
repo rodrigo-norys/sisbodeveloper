@@ -33,9 +33,6 @@ GitHub's repository settings, the Cloudflare configuration and the accounts live
 | Setting | Value | Requirement |
 |---|---|---|
 | GitHub e-mail | the `noreply` address in commits; "Block command line pushes that expose my email" | FR-019 |
-| Second factor | two physical security keys on Cloudflare, GitHub (beside the TOTP app GitHub requires first), Registro.br and each e-mail account their recovery goes through | FR-050 |
-| Recovery codes | each account's codes on paper, kept apart from the keys; where they are and each account's recovery steps, only in the private repository | FR-050 |
-| Yearly proof | with the review of the threat model, a sign-in to each account with the second key, and the codes confirmed where they are kept | FR-050 |
 
 ## Cloudflare
 
