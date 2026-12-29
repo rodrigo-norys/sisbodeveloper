@@ -180,7 +180,7 @@ After each switch, the server purges the edge cache, and the publication workflo
 1. **Given** a normal publication, **When** the check reads the live `version.json`, **Then** the new version appears, and the workflow passes.
 2. **Given** a new version absent from the live site 30 minutes after the publication, **When** the check ends, **Then** the workflow fails, and GitHub notifies the owner.
 3. **Given** a cache purge that fails, **When** the check reads the live site, **Then** the live `version.json` stays on the previous version, and the check fails.
-4. **Given** the purge token, **When** it is used for any Cloudflare action other than purging the cache, **Then** it is refused.
+4. **Given** the purge token, **When** it is used for a Cloudflare action that changes anything other than the cache, or to read the DNS records or the zone's settings, **Then** it is refused. The zone's own details stay readable: Cloudflare accepts the Cache Purge permission for that read ([Zone Details](https://developers.cloudflare.com/api/resources/zones/methods/get/), read on 2026-12-29).
 5. **Given** a nonexistent URL on the live site, **When** the check requests it, **Then** the answer is 404 with the "not found" page.
 
 ---
