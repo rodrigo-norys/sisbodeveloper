@@ -8,5 +8,5 @@ RUN tar -xzf /tmp/gh.tar.gz -C /tmp \
     && install -m 0755 /tmp/gh_2.106.0_linux_amd64/bin/gh /usr/local/bin/gh \
     && rm -rf /tmp/gh.tar.gz /tmp/gh_2.106.0_linux_amd64
 
-COPY site_release.py /usr/local/bin/site-release
+COPY --chmod=0755 site_release.py /usr/local/bin/site-release
 ENTRYPOINT ["/usr/local/bin/site-release"]

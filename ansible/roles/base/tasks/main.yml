@@ -20,6 +20,12 @@
       - acl
     state: present
 
+- name: Install the extra packages the inventory lists
+  ansible.builtin.dnf:
+    name: "{{ base_extra_packages }}"
+    state: present
+  when: base_extra_packages | length > 0
+
 - name: Keep the clock synchronized
   ansible.builtin.systemd_service:
     name: chronyd

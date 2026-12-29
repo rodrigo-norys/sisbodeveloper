@@ -200,3 +200,234 @@ Scenarios 1, 3, 5, 6 and 8 share one sample: branch `t053-proof`, never merged, 
   ```
 
 - **Not measured:** whether a deleted draft's name can be reused — no draft has been deleted. Since a draft does not take the tag, its deletion frees no tag name; that is a deduction, not a measurement.
+
+### Story 5 — the sample of T083
+
+Scenarios 1 to 4, 6, 7 and 9 to 17 were run on 2026-12-29, from 16:16 UTC, on the owner's machine, with `curl` 8.18.0, against the live release `v8`. In the commands, `$site` is `https://sisbodeveloper.com.br`, and `curl -sSI` prints only the headers.
+
+### Story 5, scenario 1 — the root redirects to the Portuguese home
+
+- **Date:** 2026-12-29 (T083).
+- **Command:** `curl -sSI $site/`.
+- **Result:** the redirect goes to an HTTPS address, which answers 200 (scenario 7):
+
+  ```text
+  HTTP/2 301
+  location: https://sisbodeveloper.com.br/pt-br/
+  ```
+
+### Story 5, scenarios 2, 3 and 4 — a nonexistent URL answers 404 in the language of its prefix, Portuguese when there is none
+
+- **Date:** 2026-12-29 (T083).
+- **Command:** `curl -sS -o page -w '%{http_code}' $site<path>` for each path, then `grep` of the page's title and of the brand's link.
+- **Result:**
+
+  ```text
+  404 /pt-br/missing
+  <title>Página não encontrada · Rodrigo Norys</title>
+  <body> <a href="/pt-br/">Rodrigo Norys</a>
+  404 /en/missing
+  <title>Page not found · Rodrigo Norys</title>
+  <body> <a href="/en/">Rodrigo Norys</a>
+  404 /missing
+  <title>Página não encontrada · Rodrigo Norys</title>
+  <body> <a href="/pt-br/">Rodrigo Norys</a>
+  ```
+
+### Story 5, scenario 5 — not yet provable
+
+- **Date:** 2026-12-29 (T083).
+- **Result:** no command proves it yet, because `v8` has no page that exists only in Portuguese: its pages are the home and the "not found" page, each in both languages. Scenario 3 shows that a missing URL with the English prefix gets the English "not found" page. The first page published only in Portuguese gives the sample, and its proof is recorded here.
+
+### Story 5, scenario 6 — no nonexistent URL answers 200
+
+- **Date:** 2026-12-29 (T083).
+- **Command:** `curl -sS -o /dev/null -w '%{http_code}' $site<path>` for each path.
+- **Result:** the "not found" page's own address answers 404 too:
+
+  ```text
+  404 /x
+  404 /x/
+  404 /pt-br/x/
+  404 /en/x/
+  404 /en/x.html
+  404 /_astro/x.js
+  404 /version.json/x
+  404 /en/404/
+  404 /wp-login.php
+  ```
+
+### Story 5, scenario 7 — every page carries the web server's headers
+
+- **Date:** 2026-12-29 (T083).
+- **Command:** `curl -sSI $site<path>` for `/pt-br/`, `/en/`, `/en/missing`, `/version.json` and `/robots.txt`.
+- **Result:** the five answers carry the same three values, with no `must-revalidate`, `proxy-revalidate` or `s-maxage`:
+
+  ```text
+  cache-control: public, max-age=0
+  permissions-policy: camera=(), microphone=(), geolocation=()
+  referrer-policy: strict-origin-when-cross-origin
+  ```
+
+### Story 5, scenario 9 — HTTP redirects to HTTPS
+
+- **Date:** 2026-12-29 (T083).
+- **Command:** `curl -sSI http://sisbodeveloper.com.br/`.
+- **Result:**
+
+  ```text
+  HTTP/1.1 301 Moved Permanently
+  Location: https://sisbodeveloper.com.br/pt-br/
+  ```
+
+### Story 5, scenario 10 — TLS 1.1 is refused
+
+- **Date:** 2026-12-29 (T083).
+- **Command:** `curl -sS --tlsv1.1 --tls-max 1.1 --ciphers 'DEFAULT:@SECLEVEL=0' $site/pt-br/`, the cipher list letting the client offer TLS 1.1; then `--tls-max 1.2` and `--tlsv1.3`.
+- **Result:** the refusal is the alert the edge sends, not the client's own limit; 1.2 and 1.3 are accepted:
+
+  ```text
+  curl: (35) TLS connect error: error:0A00042E:SSL routines::tlsv1 alert protocol version
+  tls 1.1 exit 35
+  tls 1.2 200
+  tls 1.3 200
+  ```
+
+### Story 5, scenario 11 — the DNSSEC chain is valid
+
+- **Date:** 2026-12-29 (T083).
+- **Command:** `dig +dnssec sisbodeveloper.com.br A`, `dig +short DS sisbodeveloper.com.br` and `delv sisbodeveloper.com.br A`, each asking Google Public DNS.
+- **Result:** the resolver, outside Cloudflare, marks the answer as authenticated (`ad`), and `delv` validates the chain on the owner's machine:
+
+  ```text
+  status: NOERROR
+  flags: qr rd ra ad;
+  2371 13 2 3CE1ED86822B59DAEE33F1D0B72F981DC63A9AF793B8672993B07512 9B8F300C
+  ; fully validated
+  ```
+
+### Story 5, scenario 12 — the null MX, and only Cloudflare's certificate authorities
+
+- **Date:** 2026-12-29 (T083).
+- **Command:** `dig +short MX sisbodeveloper.com.br` and `dig +short CAA sisbodeveloper.com.br`, each asking Google Public DNS.
+- **Result:** the owner created the records of `letsencrypt.org`, `pki.goog` and `ssl.com`; Cloudflare adds the others on its own, with the same authorities repeated as `issuewild`:
+
+  ```text
+  0 .
+  0 issue "comodoca.com"
+  0 issue "digicert.com; cansignhttpexchanges=yes"
+  0 issue "letsencrypt.org"
+  0 issue "pki.goog; cansignhttpexchanges=yes"
+  0 issue "ssl.com"
+  ```
+
+### Story 5, scenario 13 — HSTS holds 6 months, without preload
+
+- **Date:** 2026-12-29 (T083).
+- **Command:** `curl -sSI $site/pt-br/`.
+- **Result:** 15,552,000 seconds are 180 days:
+
+  ```text
+  Strict-Transport-Security: max-age=15552000
+  ```
+
+### Story 5, scenario 14 — the query string is gone before the cache
+
+- **Date:** 2026-12-29 (T083).
+- **Command:** `curl -sSI "$site/pt-br/?<query>"` with three query strings never used before, each with a random number.
+- **Result:** each first request comes from the cache, with the age of the copy stored without a query string, so the URL Rewrite applies before the cache ([research.md](research.md) §17):
+
+  ```text
+  ?first=11650 Age: 710 cf-cache-status: HIT
+  ?second=3709 age: 711 cf-cache-status: HIT
+  ?utm_source=x&third=25374 Age: 711 cf-cache-status: HIT
+  ```
+
+### Story 5, scenarios 15 and 16 — each delivered file is the build's, `robots.txt` included
+
+- **Date:** 2026-12-29 (T083).
+- **Command:** `curl -sSL` of `site-v8.tar.gz` from the release, unpacked; then `curl -sS -o page $site<path>` and `cmp` of each one against the build's file.
+- **Result:** byte for byte the same, so the edge added no script and no `robots.txt` rule:
+
+  ```text
+  identical /pt-br/
+  identical /en/
+  identical /pt-br/missing
+  identical /en/missing
+  identical /robots.txt
+  identical /version.json
+  User-agent: *
+  Allow: /
+  ```
+
+### Story 5, scenario 17 — LinkedIn's bot receives the page
+
+- **Date:** 2026-12-29, by the owner, on LinkedIn's Post Inspector (T083).
+- **Command:** *Post Inspector → Inspect*, with `https://sisbodeveloper.com.br/pt-br/`; and `curl -sS -A 'LinkedInBot/1.0 (compatible; Mozilla/5.0; Apache-HttpClient +http://www.linkedin.com)' $site/pt-br/`, compared with the build's file.
+- **Result:** LinkedIn's own bot fetched the page in one step, *206 Success*, with no challenge, and built the card with the page's title, "Rodrigo Norys"; the request with the bot's user agent answered 200 with the build's page. The inspector's two warnings ask for `og:description` and `og:image`, which the page does not have yet.
+
+### Story 5, scenario 18 — with the web server down, Cloudflare delivers the cached copy
+
+- **Date:** 2026-12-29, the owner stopping and starting the web server (T083).
+- **Command:** `curl -sS -o /dev/null -D - $site<path>` before the stop, during it and after the start; `/en/outage-3824/` is an address that does not exist, first requested during the stop.
+- **Result:** the two pages kept coming from the cache, while the address with no copy failed; the error was not stored, although the cache rule keeps such paths for 1 year:
+
+  ```text
+  before  16:16:54Z  /pt-br/ 200 age: 746 HIT   /en/ 200 age: 746 HIT
+  down    16:19:11Z  /pt-br/ 200 age: 883 HIT   /en/ 200 age: 883 HIT   /en/outage-3824/ 502
+  up      16:22:21Z  /pt-br/ 200 age: 1073 HIT  /en/ 200 age: 1073 HIT  /en/outage-3824/ 404 MISS
+  ```
+
+### Story 6, scenario 1 — a normal publication passes once the new version is live
+
+- **Date:** 2026-12-29, on run #8 of `publish.yml`, from the merge of #10 (T087).
+- **Command:** the `check` job's `node tools/release/check-live.mjs wait v8`, and the `release` job's first read.
+- **Result:** the run ended *Success* in 4 min 52 s. The datacenter that answered `v7` from its cache answered `v8` with a `MISS`, which shows the switch and the purge; three of the nine reads of the `check` job:
+
+  ```text
+  2026-12-29T15:07:23Z  version=v7  cf-ray=a719b6d03e59a70a-DFW  cf-cache-status=HIT
+  2026-12-29T15:10:54Z  version=v7  cf-ray=a719bbf71c2e66e3-DFW  cf-cache-status=HIT
+  2026-12-29T15:11:24Z  version=v8  cf-ray=a719bcb3188966e3-DFW  cf-cache-status=MISS
+  ```
+
+### Story 6, scenario 2 — a version absent from the live site after 30 minutes fails the workflow
+
+- **Date:** 2026-12-29, on run #9 of `publish.yml`, dispatched on `main` with the pull stopped on the server by the owner (T087).
+- **Command:** the `check` job's `node tools/release/check-live.mjs wait v9`; and the run's jobs and steps, read with `curl -sS https://api.github.com/repos/rodrigo-norys/sisbodeveloper/actions/runs/52566951528/jobs`.
+- **Result:** the release was published, the live site stayed on `v8`, and the check ended in failure once its 30 minutes were over:
+
+  ```text
+  release  success  2026-12-29T16:45:03Z  2026-12-29T16:45:29Z
+  check    failure  2026-12-29T16:45:36Z  2026-12-29T17:15:23Z
+  ```
+
+  GitHub notified the owner of the failed run by e-mail, as the owner confirmed on the same day.
+
+### Story 6, scenario 3 — a purge that fails leaves the live site on the previous version, and the check fails
+
+- **Date:** 2026-12-29, on run #10 of `publish.yml`, dispatched on `main` with the purge token replaced on the server by an invalid one (T087).
+- **Command:** the `check` job's `node tools/release/check-live.mjs wait v10`; the run's jobs, read as in scenario 2, on run 52579213019; and `curl -sSi https://sisbodeveloper.com.br/version.json` after the run.
+- **Result:** the server installed `v10` during the check, and its purge was refused, as the private inventory repository records. The edge kept answering `v8` from its cache, and the check failed:
+
+  ```text
+  release  success  2026-12-29T17:51:39Z  2026-12-29T17:52:01Z
+  check    failure  2026-12-29T17:52:07Z  2026-12-29T18:21:55Z
+
+  2026-12-29T18:37:02Z  {"version":"v8"}  age: 12338  cf-ray: a71ae9ee2bebf744-GIG  cf-cache-status: HIT
+  ```
+
+  Three of the check's reads, the first before the install and the other two after it:
+
+  ```text
+  2026-12-29T17:52:16Z  version=v8  cf-ray=a71aa85489ad0f79-EWR  cf-cache-status=HIT
+  2026-12-29T17:53:46Z  version=v8  cf-ray=a71aaa8c2f3125d1-IAD  cf-cache-status=HIT
+  2026-12-29T17:59:47Z  version=v8  cf-ray=a71ab35c0b65e54b-IAD  cf-cache-status=HIT
+  ```
+
+  With the real token back and the cache purged, the live site answered `{"version":"v10"}` with a `MISS`, at 19:01 UTC.
+
+### Story 6, scenario 5 — the check requests a nonexistent URL, and the answer is 404 with the "not found" page
+
+- **Date:** 2026-12-29, on run #8 of `publish.yml` (T087).
+- **Command:** the same step, which, once the version is live, requests a random address under `/pt-br/` and another under `/en/`, and exits with 1 unless each answers 404 with the page of its language.
+- **Result:** the step ended with no failure line, and the job *Success*. Story 5's scenarios 2 and 3 show the two pages.
