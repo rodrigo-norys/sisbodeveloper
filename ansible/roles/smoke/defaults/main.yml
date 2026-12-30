@@ -4,3 +4,4 @@ smoke_web_user: site-web
 smoke_web_units:
   - caddy.service
   - cloudflared.service
+smoke_health_url: https://sisbodeveloper.com.br/_health

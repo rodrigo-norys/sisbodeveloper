@@ -69,3 +69,27 @@
       ansible.builtin.command: podman exec systemd-caddy wget -q -O /dev/null http://127.0.0.1:8080/version.json
       changed_when: false
       when: smoke_current.stat.exists
+
+- name: Check the site through the tunnel
+  when: not ansible_check_mode and smoke_current.stat.exists
+  block:
+    - name: Read the version of the release in use
+      ansible.builtin.slurp:
+        path: /srv/site/current/version.json
+      register: smoke_version
+
+    - name: Require the domain to answer /_health from the server, within 60 seconds
+      ansible.builtin.uri:
+        url: "{{ smoke_health_url }}"
+        follow_redirects: none
+        return_content: true
+        timeout: 5
+      delegate_to: localhost
+      become: false
+      register: smoke_health
+      until:
+        - smoke_health.status == 200
+        - smoke_health.content | default('') == smoke_version.content | b64decode
+        - smoke_health.cf_cache_status | default('') in ['DYNAMIC', 'BYPASS']
+      retries: 12
+      delay: 5
