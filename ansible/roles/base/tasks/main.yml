@@ -32,6 +32,31 @@
     enabled: true
     state: started
 
+- name: Keep the server's local time in UTC
+  ansible.builtin.file:
+    src: /usr/share/zoneinfo/Etc/UTC
+    dest: /etc/localtime
+    state: link
+    owner: root
+    group: root
+
+- name: Create journald's drop-in folder
+  ansible.builtin.file:
+    path: /etc/systemd/journald.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Keep the journal on disk, within a fixed size
+  ansible.builtin.template:
+    src: journald-size.conf.j2
+    dest: /etc/systemd/journald.conf.d/50-size.conf
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart journald
+
 - name: Write the administration user's authorized key
   ansible.builtin.template:
     src: authorized_keys.j2

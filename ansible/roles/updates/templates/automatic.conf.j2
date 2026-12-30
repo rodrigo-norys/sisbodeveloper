@@ -1,0 +1,11 @@
+[commands]
+upgrade_type = security
+random_sleep = 0
+reboot = when-changed
+reboot_command = "shutdown -r +5 'Rebooting after applying package updates'"
+
+[emitters]
+emit_via = stdio
+
+[base]
+debuglevel = 1

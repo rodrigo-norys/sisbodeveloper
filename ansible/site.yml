@@ -4,9 +4,11 @@
   become: true
   roles:
     - base
+    - updates
     - release_pull
     - tunnel
     - web_server
+    - firewall
 
 - name: Check the site's services after every handler has run
   hosts: site

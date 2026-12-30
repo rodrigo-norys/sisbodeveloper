@@ -1,0 +1,39 @@
+---
+- name: Install the system's automatic updates
+  ansible.builtin.dnf:
+    name: dnf-automatic
+    state: present
+  register: updates_package
+
+- name: Install only security updates, and restart after any
+  ansible.builtin.template:
+    src: automatic.conf.j2
+    dest: /etc/dnf/automatic.conf
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Create the timer's drop-in folder
+  ansible.builtin.file:
+    path: /etc/systemd/system/dnf-automatic-install.timer.d
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Fix the time of the updates and of the restart
+  ansible.builtin.template:
+    src: install-timer.conf.j2
+    dest: /etc/systemd/system/dnf-automatic-install.timer.d/50-site.conf
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart the updates' timer
+
+- name: Enable and start the updates' timer
+  ansible.builtin.systemd_service:
+    name: dnf-automatic-install.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: not (ansible_check_mode and updates_package is changed)
