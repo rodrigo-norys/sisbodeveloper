@@ -43,7 +43,10 @@ const GATE_CONFIGURATION = [
 ];
 
 export function gateProjectFiles() {
-  return projectFilePaths().filter((filePath) => filePath.startsWith('tools/') || GATE_CONFIGURATION.includes(filePath));
+  return projectFilePaths().filter(
+    (filePath) =>
+      (filePath.startsWith('tools/') && !filePath.startsWith('tools/monitor/')) || GATE_CONFIGURATION.includes(filePath),
+  );
 }
 
 export function createFixtureRepo({ copy = ['.node-version'], env = {} } = {}) {

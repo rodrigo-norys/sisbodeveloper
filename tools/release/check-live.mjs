@@ -11,7 +11,7 @@ const READ_INTERVAL_MS = 30_000;
 const DEADLINE_MS = 30 * 60_000;
 const REQUEST_TIMEOUT_MS = 20_000;
 
-const now = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+export const now = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
 
 export async function readVersion(site) {
   try {
@@ -50,7 +50,7 @@ export async function checkNotFound(site = SITE) {
   return failures;
 }
 
-function report(line) {
+export function report(line) {
   process.stdout.write(`${line}\n`);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `    ${line}\n`);
 }
