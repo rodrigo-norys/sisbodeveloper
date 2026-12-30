@@ -15,6 +15,7 @@ UserNS=keep-id
 Volume=/srv/site:/srv/site
 Volume=/var/lib/site-release:/var/lib/site-release
 Secret=purge-token
+Tmpfs=/run/secrets:rw,noexec,nosuid,nodev,size=1m,mode=0755
 Environment=XDG_CACHE_HOME=/var/lib/site-release/cache
 Environment=SITE_RELEASE_REPOSITORY={{ release_pull_repository }}
 Environment=SITE_RELEASE_REPOSITORY_ID={{ release_pull_repository_id }}

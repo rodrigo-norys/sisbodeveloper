@@ -49,6 +49,8 @@ Each container keeps the options of [ADR-0021](../../../docs/adr/0021-run-the-se
 
 The values are the roles' defaults, overridable by the inventory; the first week's peaks confirm them (research §4).
 
+Each container that mounts a Podman secret also has `Tmpfs=/run/secrets:rw,noexec,nosuid,nodev,size=1m,mode=0755`, writable by no user of the container: without it, a read-only container with a secret does not start from crun 1.31 on (research §4).
+
 `cloudflared.container` runs `tunnel --no-autoupdate --metrics 127.0.0.1:20241 --log-directory /var/log/cloudflared run --token-file /run/secrets/tunnel-token`, with the named volume `cloudflared-log.volume` mounted read-write at `/var/log/cloudflared`, replacing feature 002's command line.
 
 ## The connector check

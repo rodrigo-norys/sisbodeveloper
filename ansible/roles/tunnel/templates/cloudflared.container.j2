@@ -6,6 +6,7 @@ Image=docker.io/cloudflare/cloudflared:2026.11.2@sha256:55c7e3e8d89d5e8d20b75a82
 Pod=site-web.pod
 Exec=tunnel --no-autoupdate --metrics 127.0.0.1:20241 --log-directory /var/log/cloudflared run --token-file /run/secrets/tunnel-token
 Secret=tunnel-token
+Tmpfs=/run/secrets:rw,noexec,nosuid,nodev,size=1m,mode=0755
 ReadOnly=true
 DropCapability=all
 NoNewPrivileges=true
