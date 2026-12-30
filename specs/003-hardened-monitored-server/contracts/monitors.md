@@ -81,7 +81,7 @@ The release in use is the live version. Its three assets are downloaded and its 
 
 | Rule | Result |
 |---|---|
-| image candidates | tags of the same form as the pinned one — `X.Y.Z` for Caddy, `YYYY.M.N` for cloudflared —, with `tag_last_pushed` 7 days ago or more ([002 research §1](../../002-commit-to-production/research.md)); other tags ignored |
+| image candidates | tags of the same form as the pinned one — `X.Y.Z-alpine` for Caddy, `YYYY.M.N` for cloudflared —, with `tag_last_pushed` 7 days ago or more ([002 research §1](../../002-commit-to-production/research.md)); other tags ignored |
 | `gh` candidates | published releases, not drafts nor pre-releases, published 7 days ago or more |
 | the newest candidate above the pin, by version number | fail, naming the program, the pin and the newer version with its date |
 | the pinned tag on a digest other than the pinned one, pushed 7 days ago or more | fail, naming the image, the tag, both digests and the date: the image was rebuilt |

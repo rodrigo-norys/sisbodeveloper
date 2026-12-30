@@ -15,7 +15,7 @@ What this feature's roles add to the server of [feature 002's contract](../../00
 | `connector_check` | new | the connector check, its secrets, its container in the `site-web` pod and its timer (research §17, ADR-0018) |
 | `smoke` | changed | `nftables.service` and the connector check's timer active; `/_health` through the domain (research §2) |
 
-`ansible/site.yml` applies `base`, `updates`, `web_server`, `tunnel`, `release_pull`, `connector_check` and `firewall`, in that order: the firewall last, so no role after it opens a new connection (research §2). The smoke's play runs after them, through the new ruleset.
+`ansible/site.yml` applies `base`, `updates`, `release_pull`, `tunnel`, `web_server`, `connector_check` and `firewall`, in that order. `release_pull` comes before `web_server`, which mounts the `/srv/site` it creates and starts its purge unit; `tunnel` before `web_server` and `connector_check`, which join the pod it writes; the firewall last, so no role after it opens a new connection (research §2). The smoke's play runs after them, through the new ruleset.
 
 ## The firewall
 
@@ -49,7 +49,7 @@ Each container keeps the options of [ADR-0021](../../../docs/adr/0021-run-the-se
 
 The values are the roles' defaults, overridable by the inventory; the first week's peaks confirm them (research §4).
 
-`cloudflared.container` runs `tunnel run --token-file /run/secrets/tunnel-token --no-autoupdate --metrics 127.0.0.1:20241 --log-directory /var/log/cloudflared`, with the named volume `cloudflared-log.volume` mounted read-write at `/var/log/cloudflared`, replacing feature 002's command line.
+`cloudflared.container` runs `tunnel --no-autoupdate --metrics 127.0.0.1:20241 --log-directory /var/log/cloudflared run --token-file /run/secrets/tunnel-token`, with the named volume `cloudflared-log.volume` mounted read-write at `/var/log/cloudflared`, replacing feature 002's command line.
 
 ## The connector check
 
