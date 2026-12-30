@@ -7,6 +7,10 @@ Exec=%i
 ReadOnly=true
 DropCapability=all
 NoNewPrivileges=true
+LogDriver=journald
+Memory={{ release_pull_memory }}
+PidsLimit={{ release_pull_pids_limit }}
+PodmanArgs=--cpus={{ release_pull_cpus }}
 UserNS=keep-id
 Volume=/srv/site:/srv/site
 Volume=/var/lib/site-release:/var/lib/site-release
@@ -16,6 +20,7 @@ Environment=SITE_RELEASE_REPOSITORY={{ release_pull_repository }}
 Environment=SITE_RELEASE_REPOSITORY_ID={{ release_pull_repository_id }}
 Environment=SITE_RELEASE_OWNER_ID={{ release_pull_owner_id }}
 Environment=CLOUDFLARE_ZONE_ID={{ release_pull_cloudflare_zone_id }}
+Environment=SITE_RELEASE_MAX_ARCHIVE_BYTES={{ release_pull_max_archive_bytes }}
 
 [Service]
 Type=oneshot

@@ -4,3 +4,7 @@ release_pull_repository_id: '1483937049'
 release_pull_owner_id: '77291261'
 release_pull_cloudflare_zone_id: ''
 release_pull_user: site-release
+release_pull_max_archive_bytes: 52428800
+release_pull_memory: 512m
+release_pull_cpus: '0.5'
+release_pull_pids_limit: 64

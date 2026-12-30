@@ -18,6 +18,8 @@ from typing import Callable
 VERSION_TAG = re.compile(r'^v(\d+)$')
 DEFAULT_PURGE_TOKEN_FILE = '/run/secrets/purge-token'
 HTTP_TIMEOUT_SECONDS = 60
+DEFAULT_MAX_ARCHIVE_BYTES = 50 * 1024 * 1024
+DOWNLOAD_CHUNK_BYTES = 64 * 1024
 
 
 class Discarded(Exception):
@@ -34,6 +36,7 @@ class Config:
     state_directory: Path
     gh: str
     purge: Callable[[], None]
+    max_archive_bytes: int = DEFAULT_MAX_ARCHIVE_BYTES
 
     @property
     def releases_directory(self):
@@ -73,6 +76,17 @@ def http_get(url):
         return response.read()
 
 
+def download_file(url, target, max_bytes):
+    request = urllib.request.Request(url, headers={'User-Agent': 'site-release'})
+    written = 0
+    with urllib.request.urlopen(request, timeout=HTTP_TIMEOUT_SECONDS) as response, open(target, 'wb') as file:
+        while chunk := response.read(DOWNLOAD_CHUNK_BYTES):
+            written += len(chunk)
+            if written > max_bytes:
+                raise Discarded(f'download of {target.name} grew past {max_bytes} bytes')
+            file.write(chunk)
+
+
 def list_candidates(config, state):
     releases = json.loads(http_get(f'{config.api}/repos/{config.repository}/releases?per_page=100'))
     in_use = tag_number(state['in_use']) or 0
@@ -84,16 +98,19 @@ def list_candidates(config, state):
     return sorted(candidates, key=lambda release: tag_number(release['tag_name']), reverse=True)
 
 
-def download(release, folder):
+def download(config, release, folder):
     tag = release['tag_name']
     names = {'archive': f'site-{tag}.tar.gz', 'digests': 'SHA256SUMS', 'bundle': f'site-{tag}.sigstore.json'}
-    urls = {asset['name']: asset['browser_download_url'] for asset in release.get('assets', [])}
+    assets = {asset['name']: asset for asset in release.get('assets', [])}
+    for name in names.values():
+        if name not in assets:
+            raise Discarded(f'asset missing: {name}')
+        if assets[name]['size'] > config.max_archive_bytes:
+            raise Discarded(f'{name} is listed with {assets[name]["size"]} bytes, above {config.max_archive_bytes}')
     files = {}
     for role, name in names.items():
-        if name not in urls:
-            raise Discarded(f'asset missing: {name}')
         files[role] = folder / name
-        files[role].write_bytes(http_get(urls[name]))
+        download_file(assets[name]['browser_download_url'], files[role], config.max_archive_bytes)
     return files
 
 
@@ -168,7 +185,7 @@ def install(config, release, state):
     work = Path(tempfile.mkdtemp(prefix='download-', dir=config.state_directory))
     incoming = config.releases_directory / f'.incoming-{tag}'
     try:
-        files = download(release, work)
+        files = download(config, release, work)
         verify_attestation(config, files['archive'], files['bundle'])
         verify_attestation(config, files['digests'], files['bundle'])
         shutil.rmtree(incoming, ignore_errors=True)
@@ -260,6 +277,7 @@ def config_from_environment():
             token_file=environment.get('SITE_RELEASE_PURGE_TOKEN_FILE', DEFAULT_PURGE_TOKEN_FILE),
             api=environment.get('CLOUDFLARE_API', 'https://api.cloudflare.com/client/v4'),
         ),
+        max_archive_bytes=int(environment.get('SITE_RELEASE_MAX_ARCHIVE_BYTES', DEFAULT_MAX_ARCHIVE_BYTES)),
     )
 
 

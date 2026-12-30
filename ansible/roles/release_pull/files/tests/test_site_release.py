@@ -9,6 +9,7 @@ import tarfile
 import tempfile
 import threading
 import unittest
+import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -18,6 +19,7 @@ REPOSITORY = 'owner/site'
 REPOSITORY_ID = '1001'
 OWNER_ID = '2002'
 WORKFLOW = f'{REPOSITORY}/.github/workflows/publish.yml'
+MAX_ARCHIVE_BYTES = 100_000
 
 GH_STUB = r'''#!/usr/bin/env python3
 import hashlib, json, sys
@@ -48,10 +50,12 @@ class FakeGitHub:
     def __init__(self, root):
         self.root = Path(root)
         self.releases = []
+        self.requests = []
         fake = self
 
         class Handler(http.server.BaseHTTPRequestHandler):
             def do_GET(self):
+                fake.requests.append(self.path)
                 if self.path.startswith(f'/repos/{REPOSITORY}/releases'):
                     body = json.dumps(fake.releases).encode()
                 else:
@@ -78,7 +82,7 @@ class FakeGitHub:
         self.server.server_close()
 
     def publish(self, tag, files=None, *, workflow=WORKFLOW, repository_id=REPOSITORY_ID, extra_byte=False,
-                version=None, extra_member=None, unlisted_file=None, latest=False):
+                version=None, extra_member=None, unlisted_file=None, latest=False, listed_size=None):
         files = dict(files or {'index.html': b'<!doctype html><title>Site</title>\n'})
         files['version.json'] = json.dumps({'version': version or tag}).encode()
         sums = ''.join(f'{sha256(content)}  {name}\n' for name, content in sorted(files.items()))
@@ -104,7 +108,8 @@ class FakeGitHub:
             'subjects': {archive_name: sha256(archive.getvalue()), 'SHA256SUMS': sha256(sums.encode())},
         }
         (folder / f'site-{tag}.sigstore.json').write_text(json.dumps(bundle))
-        assets = [{'name': name, 'browser_download_url': f'{self.url}/{tag}/{name}'}
+        assets = [{'name': name, 'browser_download_url': f'{self.url}/{tag}/{name}',
+                   'size': listed_size or (folder / name).stat().st_size}
                   for name in (archive_name, 'SHA256SUMS', f'site-{tag}.sigstore.json')]
         self.releases.append({'tag_name': tag, 'draft': False, 'prerelease': False, 'assets': assets,
                               'make_latest': 'true' if latest else 'false'})
@@ -123,7 +128,7 @@ class SiteReleaseTest(unittest.TestCase):
         self.config = site_release.Config(
             repository=REPOSITORY, repository_id=REPOSITORY_ID, owner_id=OWNER_ID,
             api=self.github.url, site_root=self.site, state_directory=self.state_directory, gh=str(gh),
-            purge=lambda: self.purges.append('purged'),
+            purge=lambda: self.purges.append('purged'), max_archive_bytes=MAX_ARCHIVE_BYTES,
         )
 
     def tearDown(self):
@@ -261,6 +266,41 @@ class SiteReleaseTest(unittest.TestCase):
                 self.assertEqual(site_release.rollback(self.config), 1)
                 self.assertEqual((self.in_use(), (self.state_directory / 'state.json').read_text()), before)
                 self.assertEqual(self.purges, [])
+
+    def test_discards_a_release_listed_above_the_cap_without_downloading_it_and_installs_the_next_one(self):
+        self.github.publish('v1')
+        self.github.publish('v2', listed_size=MAX_ARCHIVE_BYTES + 1)
+        self.assertEqual(self.pull(), 0)
+        self.assertEqual(self.in_use(), 'v1')
+        self.assertEqual([path for path in self.github.requests if path.startswith('/v2/')], [])
+
+    def test_stops_a_download_that_grows_past_the_cap_and_discards_its_release(self):
+        self.github.publish('v1')
+        self.github.publish('v2', files={'photo.jpg': os.urandom(MAX_ARCHIVE_BYTES * 2)}, listed_size=1000)
+        self.assertEqual(self.pull(), 0)
+        self.assertEqual(self.in_use(), 'v1')
+        self.assertEqual([path for path in self.github.requests if path.startswith('/v2/')], ['/v2/site-v2.tar.gz'])
+        self.assertEqual([path.name for path in self.state_directory.iterdir()], ['state.json'])
+
+    def test_a_stopped_download_writes_no_more_than_the_cap(self):
+        self.github.publish('v1', files={'photo.jpg': os.urandom(MAX_ARCHIVE_BYTES * 2)})
+        target = self.work / 'archive'
+        with self.assertRaises(site_release.Discarded):
+            site_release.download_file(f'{self.github.url}/v1/site-v1.tar.gz', target, MAX_ARCHIVE_BYTES)
+        self.assertLessEqual(target.stat().st_size, MAX_ARCHIVE_BYTES)
+
+    def test_installs_a_release_under_the_cap(self):
+        self.github.publish('v1', files={'photo.jpg': os.urandom(MAX_ARCHIVE_BYTES // 2)})
+        self.assertEqual(self.pull(), 0)
+        self.assertEqual(self.in_use(), 'v1')
+
+    def test_the_cap_is_50_mib_unless_the_environment_sets_it(self):
+        environment = {'SITE_RELEASE_REPOSITORY': REPOSITORY, 'SITE_RELEASE_REPOSITORY_ID': REPOSITORY_ID,
+                       'SITE_RELEASE_OWNER_ID': OWNER_ID}
+        with unittest.mock.patch.dict(os.environ, environment, clear=True):
+            self.assertEqual(site_release.config_from_environment().max_archive_bytes, 50 * 1024 * 1024)
+            os.environ['SITE_RELEASE_MAX_ARCHIVE_BYTES'] = '1000'
+            self.assertEqual(site_release.config_from_environment().max_archive_bytes, 1000)
 
     def test_purges_after_each_switch(self):
         self.github.publish('v1')
