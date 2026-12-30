@@ -29,8 +29,8 @@ What this feature's roles add to the server of [feature 002's contract](../../00
 
 | Variable | Default | Set by |
 |---|---|---|
-| `firewall_admin_inbound` | `[]` — the administration path arrives through the tunnel | the inventory, when it does not |
-| `firewall_private_destinations` | `[]` | the inventory: address, protocol, port |
+| `firewall_admin_inbound` | `[]` — the administration path arrives through the tunnel | the inventory, when it does not: a list of `address` (the source), `protocol` and `port` |
+| `firewall_private_destinations` | `[]` | the inventory: a list of `address`, `protocol` and `port` |
 | `firewall_dns_servers` | `[]` — the role fails when it is empty | the inventory |
 | `firewall_dhcp` | `false` | the inventory |
 
@@ -76,7 +76,7 @@ The journal and the ping body name connector IDs, never an address.
 
 | Item | Rule |
 |---|---|
-| `site_release_max_archive_bytes` | 50 MiB by default |
+| `release_pull_max_archive_bytes`, in the role's defaults | 50 MiB, given to the script as `SITE_RELEASE_MAX_ARCHIVE_BYTES` |
 | before downloading | an asset whose listed size is above the cap discards the release, with the reason in the journal |
 | while downloading | a download that grows past the cap is stopped, and the release is discarded |
 
