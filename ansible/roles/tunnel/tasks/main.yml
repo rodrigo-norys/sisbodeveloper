@@ -21,7 +21,7 @@
     - .config/containers
     - .config/containers/systemd
 
-- name: Write the pod and the tunnel's Quadlet units
+- name: Write the Quadlet units of the pod, the tunnel and its log volume
   ansible.builtin.template:
     src: "{{ item }}.j2"
     dest: "{{ tunnel_home }}/.config/containers/systemd/{{ item }}"
@@ -30,6 +30,7 @@
     mode: '0644'
   loop:
     - site-web.pod
+    - cloudflared-log.volume
     - cloudflared.container
   notify:
     - Reload the web user's units

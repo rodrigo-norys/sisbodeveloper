@@ -8,11 +8,18 @@ User={{ web_server_container_uid }}
 ReadOnly=true
 DropCapability=all
 NoNewPrivileges=true
+LogDriver=journald
+Memory={{ web_server_memory }}
+PidsLimit={{ web_server_pids_limit }}
+PodmanArgs=--cpus={{ web_server_cpus }}
 Volume=/srv/site:/srv/site:ro
 Volume={{ web_server_home }}/.config/caddy:/etc/caddy:ro,Z
 Tmpfs=/data
 Tmpfs=/config
 ReloadSignal=SIGUSR1
+
+[Service]
+Restart=on-failure
 
 [Install]
 WantedBy=default.target

@@ -3,3 +3,6 @@ web_server_user: site-web
 web_server_pull_user: site-release
 web_server_site_root: /srv/site/current
 web_server_container_uid: 65534
+web_server_memory: 256m
+web_server_cpus: '1'
+web_server_pids_limit: 256

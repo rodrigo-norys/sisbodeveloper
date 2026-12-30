@@ -1,2 +1,5 @@
 ---
 tunnel_user: site-web
+tunnel_memory: 256m
+tunnel_cpus: '1'
+tunnel_pids_limit: 256
