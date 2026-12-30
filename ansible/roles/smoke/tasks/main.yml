@@ -12,6 +12,13 @@
   failed_when: smoke_firewall.status.ActiveState != 'active'
   when: not ansible_check_mode
 
+- name: Require the firewall's rules loaded, its three chains dropping by default
+  ansible.builtin.command: nft list table inet filter
+  register: smoke_ruleset
+  changed_when: false
+  failed_when: smoke_ruleset.rc != 0 or smoke_ruleset.stdout.count('policy drop;') != 3
+  when: not ansible_check_mode
+
 - name: Check the release pull
   when: not ansible_check_mode
   become: true

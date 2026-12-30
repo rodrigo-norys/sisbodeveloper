@@ -13,7 +13,7 @@ What this feature's roles add to the server of [feature 002's contract](../../00
 | `tunnel` | changed | the fixed metrics address, the log volume, the limits |
 | `release_pull` | changed | the limits; the archive size cap of `site-release` |
 | `connector_check` | new | the connector check, its secrets, its container in the `site-web` pod and its timer (research §17, ADR-0018) |
-| `smoke` | changed | `nftables.service` and the connector check's timer active; `/_health` through the domain (research §2) |
+| `smoke` | changed | `nftables.service` active with its rules loaded, and the connector check's timer active; `/_health` through the domain (research §2) |
 
 `ansible/site.yml` applies `base`, `updates`, `release_pull`, `tunnel`, `web_server`, `connector_check` and `firewall`, in that order. `release_pull` comes before `web_server`, which mounts the `/srv/site` it creates and starts its purge unit; `tunnel` before `web_server` and `connector_check`, which join the pod it writes; the firewall last, so no role after it opens a new connection (research §2). The smoke's play runs after them, through the new ruleset.
 
@@ -112,6 +112,7 @@ Feature 002's checks ([contracts/server.md](../../002-commit-to-production/contr
 | Check | Passes when |
 |---|---|
 | `nftables.service` | `ActiveState=active` |
+| the loaded ruleset, `nft list table inet filter` | the table exists and its three chains have `policy drop` |
 | `connector-check.timer`, as `site-web` | `ActiveState=active` |
 | `GET https://sisbodeveloper.com.br/_health` from the owner's machine, only with `/srv/site/current` present | status 200, the body equal to `/srv/site/current/version.json`, `cf-cache-status` `DYNAMIC` or `BYPASS`, within 60 seconds |
 
