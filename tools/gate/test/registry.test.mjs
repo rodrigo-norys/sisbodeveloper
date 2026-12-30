@@ -34,6 +34,7 @@ const CONTRACT = [
   ['galaxy-pins', OFFLINE],
   ['python-requirements', OFFLINE],
   ['server-scripts', OFFLINE],
+  ['monitor-tests', OFFLINE],
 ];
 
 describe('check registry', () => {
@@ -59,7 +60,7 @@ describe('the gate on a copy of the project', () => {
   test('exits 0 on the project as it is', () => {
     const result = fixture.runCli();
     assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, /^gate {2}full: 26 checks, 0 findings, 0 notices$/m);
+    assert.match(result.stdout, /^gate {2}full: 27 checks, 0 findings, 0 notices$/m);
   });
 
   test("exits 1, with the contract's line form, once one forbidden sample is added", () => {
@@ -67,6 +68,6 @@ describe('the gate on a copy of the project', () => {
     const result = fixture.runCli();
     assert.equal(result.status, 1);
     assert.equal(result.stderr, 'env-files  config/.env  environment file\n');
-    assert.match(result.stdout, /^gate {2}full: 26 checks, 1 findings, 0 notices$/m);
+    assert.match(result.stdout, /^gate {2}full: 27 checks, 1 findings, 0 notices$/m);
   });
 });

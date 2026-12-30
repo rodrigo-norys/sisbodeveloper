@@ -9,6 +9,7 @@ import identifiers from './identifiers.mjs';
 import lineEndings from './line-endings.mjs';
 import links from './links.mjs';
 import metadata from './metadata.mjs';
+import monitorTests from './monitor-tests.mjs';
 import noScript from './no-script.mjs';
 import npmrc from './npmrc.mjs';
 import permissions from './permissions.mjs';
@@ -52,4 +53,5 @@ export const checks = [
   galaxyPins,
   pythonRequirements,
   serverScripts,
+  monitorTests,
 ];

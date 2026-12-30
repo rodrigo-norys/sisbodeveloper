@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "verify": "node tools/gate/cli.mjs",
-    "test": "node --test \"tools/gate/test/**/*.test.mjs\" \"tools/release/test/**/*.test.mjs\"",
+    "test": "node --test \"tools/gate/test/**/*.test.mjs\" \"tools/release/test/**/*.test.mjs\" \"tools/monitor/**/*.test.mjs\"",
     "build": "astro build"
   },
   "devDependencies": {
