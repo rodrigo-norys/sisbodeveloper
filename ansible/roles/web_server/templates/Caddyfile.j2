@@ -17,7 +17,10 @@
 
 	@digested path /_astro/*
 	header @digested Cache-Control "public, max-age=31536000, immutable"
-	@revalidated not path /_astro/*
+	@health path /_health
+	header @health Cache-Control "no-store"
+	rewrite @health /version.json
+	@revalidated not path /_astro/* /_health
 	header @revalidated Cache-Control "public, max-age=0"
 
 	@not_found_pages path /pt-br/404/* /en/404/*
