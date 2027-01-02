@@ -1,4 +1,4 @@
-# Specification Quality Checklist: Hardened and monitored server
+# Specification Quality Checklist: Monitored live site
 
 **Purpose**: Validate specification completeness and quality before proceeding to planning
 **Created**: 2026-11-22
@@ -31,10 +31,9 @@
 
 ## Notes
 
-- The spec names tools and services (the firewall, the containers, the tunnel alert, the cache rule, the rate limit,
-  Client-Side Security and Web Analytics). They come from ADR-0003, ADR-0005, ADR-0008 and `docs/decisions.md`,
-  as the Assumptions section records; the spec does not choose them, so the implementation-detail items pass.
+- The spec names tools and services (the rate limit, Client-Side Security, Web Analytics and Google Public DNS).
+  They come from ADR-0005, ADR-0019 and `docs/decisions.md`, as the Assumptions section records; the spec does not
+  choose them, so the implementation-detail items pass.
 - The audience is the owner, the only stakeholder (C-02); "non-technical" reads as "free of design choices".
-- The two markers were answered by the owner on 2026-11-22 (spec, *Clarifications*): FR-005, the system's security
-  updates; FR-025 and FR-027, the recreation on a temporary test machine with its own tunnel and the restore in place
-  of the live server. The owner's overriding rule for the server became FR-006.
+- Read again on 2027-01-02, after the move to Cloudflare Workers (ADR-0022): the requirements in force and the success
+  criteria in force still pass every item; the struck ones and the ended stories were left out.

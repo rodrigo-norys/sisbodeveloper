@@ -2,7 +2,7 @@
 
 The architecture overview of the site. Each consequential decision has its own ADR in [`adr/`](adr/); this document gives the context, the parts and how they work together, and is meant to be read from start to end. The records it points to are consulted, not read: the constraints and dependencies in [constraints.md](constraints.md), the ADR index and the decisions too small for an ADR in [decisions.md](decisions.md), and the risks in [risks.md](risks.md). Each feature's `plan.md`, in `specs/`, cites them.
 
-> **The site is on Cloudflare Workers since 2027-01-02** ([ADR-0022](adr/0022-host-the-site-on-cloudflare-workers.md), [ADR-0023](adr/0023-publish-from-github-actions-with-a-token-for-one-worker.md)). Where a spec of features 003 to 006 still describes the server, this document prevails.
+> **The site is on Cloudflare Workers since 2027-01-02** ([ADR-0022](adr/0022-host-the-site-on-cloudflare-workers.md), [ADR-0023](adr/0023-publish-from-github-actions-with-a-token-for-one-worker.md)). Where a spec of features 004 to 006 still describes the server, this document prevails.
 
 ## 1. Context
 

@@ -1,6 +1,6 @@
 # Contract: the scheduled checks
 
-The two workflows that watch the live site from outside (`docs/decisions.md`, *Availability check*, *Weekly check*; ADR-0004). Both follow [002 FR-014](../../002-commit-to-production/spec.md#functional-requirements) and pass the gate's zizmor check (FR-015), keep no state between runs and fail their run to notify the owner (research §11).
+The two workflows that watch the live site from outside (`docs/decisions.md`, *Availability check*, *Weekly check*; ADR-0022, ADR-0023). Both follow [002 FR-014](../../002-commit-to-production/spec.md#functional-requirements) and pass the gate's zizmor check (FR-015), keep no state between runs and fail their run to notify the owner (research §11).
 
 ## Common shape
 
@@ -13,7 +13,7 @@ The two workflows that watch the live site from outside (`docs/decisions.md`, *A
 | timeout | on the job: 5 minutes for the hourly check, which covers its three requests, and 15 for the weekly one |
 | Node | from `.node-version` |
 | result | exit 0 passes; exit 1 fails the run, and GitHub notifies the owner (research §11) |
-| record | one line per finding in the job's log and summary; no line names the server, its network or the rate limit's value |
+| record | one line per finding in the job's log and summary; no line names an account or zone identifier or the rate limit's value |
 
 ## `availability.yml` — every hour
 
@@ -21,9 +21,10 @@ The two workflows that watch the live site from outside (`docs/decisions.md`, *A
 
 | Step | Rule |
 |---|---|
-| request | `GET https://sisbodeveloper.com.br/_health`, no query string, redirects not followed, 20-second timeout |
-| pass | status `200`; body exactly `{"version":"v<N>"}`, `N` ≥ 1; `cf-cache-status` `DYNAMIC` or `BYPASS`, the answers of a request the cache did not serve (research §6) |
-| fail | any other status — `502` (the tunnel is up and the web server is not), `530` (the tunnel is down), a redirect —, no answer, another body, or another cache state, `HIT` and `STALE` included (FR-009, FR-010) |
+| request | `GET https://sisbodeveloper.com.br/version.json`, no query string, redirects not followed, 20-second timeout |
+| pass | status `200` and a body of exactly `{"version":"v<N>"}`, `N` ≥ 1 |
+| fail | any other status, a redirect included, no answer, or another body (FR-009) |
+| cache state | recorded, and decides nothing: Workers answers from its own cache or from its storage, and both are the site (research §19) |
 | retry | three requests at most: the normal one; a second, 60 seconds later, when the first fails; a third, 60 seconds after that, to confirm. The run passes at the first request that passes and fails only when all three fail; every request's line is recorded |
 
 Line:
@@ -34,7 +35,7 @@ Line:
 
 ## `weekly.yml` — once a week
 
-`cron: '41 9 * * 1'`: Mondays at 09:41 UTC. Runs `npm ci`, then `node tools/monitor/weekly.mjs`. The six parts always run; the run fails when any of them fails (FR-011, FR-012, FR-016).
+`cron: '41 9 * * 1'`: Mondays at 09:41 UTC. Runs `npm ci`, then `node tools/monitor/weekly.mjs`. The five parts always run; the run fails when any of them fails (FR-011, FR-012, FR-016).
 
 ### 1. The live version
 
@@ -42,18 +43,18 @@ Line:
 |---|---|
 | the live `version.json`, read through the edge like a visitor | `version=<live>` |
 | the highest-numbered published release `v<N>`, from the repository's releases; drafts and the "latest" mark are not read | `highest=<tag>` |
-| live below highest, and highest published 30 minutes ago or more | fail |
+| live below highest, and highest published 30 minutes ago or more | fail; after the owner's rollback ([002 FR-055](../../002-commit-to-production/spec.md#functional-requirements)) it is the reminder that the fix is pending |
 | live below highest, and highest published less than 30 minutes ago | pass, recorded as in the publication window (FR-013) |
 | live not a published release | fail |
 
 ### 2. The scripts on each page
 
-The release in use is the live version. Its three assets are downloaded and its attestation verified as the server does ([002 research §15](../../002-commit-to-production/research.md)), and only then unpacked into a temporary folder.
+The release in use is the live version. Its three assets are downloaded with `gh release download`, and `tools/release/unpack.mjs`, the release check of feature 002 ([002 contracts/release.md](../../002-commit-to-production/contracts/release.md), *The release check*), verifies the attestation, the digests and the version and unpacks it into a temporary folder; a release it refuses fails the part.
 
 | Rule | Result |
 |---|---|
-| pages | every `.html` of the release except the root page, which the edge redirects; each `<lang>/404/index.html` is compared with the answer to a nonexistent URL under its prefix |
-| URL of a page | `<dir>/index.html` → `/<dir>/`; `<lang>/404/index.html` → a nonexistent path under `/<lang>/`; any other `.html` → its own path |
+| pages | every `.html` of the release except the root page, `index.html`, which the edge redirects |
+| URL of a page | `<dir>/index.html` → `/<dir>/`; `404.html` → a nonexistent path under `/pt-br/`; `<lang>/404.html` → a nonexistent path under `/<lang>/`; any other `.html` → its own path |
 | a page that does not answer `200` | fail: `page missing` |
 | a nonexistent URL that does not answer `404` | fail: `not found page missing` |
 | each `<script>` of both versions, parsed with `parse5` | identified by its resolved `src`, or by the SHA-256 of an inline script's text |
@@ -71,26 +72,7 @@ The release in use is the live version. Its three assets are downloaded and its 
 | any other answer — `401`, `403`, `429`, `5xx`, a status of the site's own | not checked, listed apart, without failing (FR-014) |
 | `2xx` at the end of the redirects | ok |
 
-### 4. The pinned programs
-
-| Program | Pin, read from | Newer versions from |
-|---|---|---|
-| web server | the `Image=` line of `caddy.container` in `ansible/roles/web_server/`, `docker.io/library/caddy:<tag>@sha256:<digest>` | Docker Hub's tags of `library/caddy` |
-| tunnel | the `Image=` line of `cloudflared.container` in `ansible/roles/tunnel/`, `docker.io/cloudflare/cloudflared:<tag>@sha256:<digest>` | Docker Hub's tags of `cloudflare/cloudflared` |
-| GitHub's command line | the version in the URL of `gh`'s `ADD` in `ansible/roles/release_pull/files/Containerfile` | GitHub's releases of `cli/cli` |
-
-| Rule | Result |
-|---|---|
-| image candidates | tags of the same form as the pinned one — `X.Y.Z` for Caddy, `YYYY.M.N` for cloudflared —, with `tag_last_pushed` 7 days ago or more ([002 research §1](../../002-commit-to-production/research.md)); other tags ignored |
-| `gh` candidates | published releases, not drafts nor pre-releases, published 7 days ago or more |
-| the newest candidate above the pin, by version number | fail, naming the program, the pin and the newer version with its date |
-| the pinned tag on a digest other than the pinned one, pushed 7 days ago or more | fail, naming the image, the tag, both digests and the date: the image was rebuilt |
-| a newer version or digest younger than 7 days | pass (FR-012) |
-| a pin the file does not hold | fail: the check cannot run |
-
-The jobs' base image is left out: Dependabot proposes its new digests ([002 research §9](../../002-commit-to-production/research.md)).
-
-### 5. The scheduled checks' own health
+### 4. The scheduled checks' own health
 
 GitHub disables a public repository's scheduled workflows after 60 days without activity, and its documentation defines neither the activity nor a warning (research §11).
 
@@ -99,7 +81,7 @@ GitHub disables a public repository's scheduled workflows after 60 days without 
 | the main branch's last commit 45 days old or more | fail, naming the date: a commit keeps both checks on |
 | `availability.yml`'s `state`, read from the API, other than `active` | fail, naming the state |
 
-### 6. The edge's settings
+### 5. The edge's settings
 
 The settings of [002 contracts/platform-settings.md](../../002-commit-to-production/contracts/platform-settings.md) that the live site and public DNS show, read from outside with no token (research §7). The DNS answers come from Google Public DNS's JSON API (`https://dns.google/resolve`), a validating resolver outside Cloudflare ([ADR-0019](../../../docs/adr/0019-validate-the-domains-dnssec-through-google-public-dns.md)); a resolver or a connection that does not answer, or an answer of HTTP 429 or 502, is retried once 30 seconds later, or after the `Retry-After` of a 429 when it is longer, and then fails the part as `cannot read`.
 
@@ -123,8 +105,6 @@ version  live=v12  highest=v13  published=<time UTC>  <pass|fail|in the publicat
 scripts  /pt-br/  <src or inline:sha256>  not in the release
 links  /en/  <url>  broken: <status or error>
 links  /en/  <url>  not checked: <status>
-pins  cloudflared  pinned=<version>  newer=<version>  published=<date>
-pins  caddy  tag=<tag>  pinned=<digest>  current=<digest>  pushed=<date>
 health  last commit on main=<date>  <pass|fail: 45 days or more>
 health  availability.yml  state=<state>  <pass|fail>
 edge  <setting>  expected=<value>  found=<value|cannot read>  <pass|fail>
