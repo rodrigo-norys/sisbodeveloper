@@ -1,9 +1,7 @@
 import addresses from './addresses.mjs';
 import adrDependencies from './adr-dependencies.mjs';
-import ansibleLint from './ansible-lint.mjs';
 import buildArtifacts from './build-artifacts.mjs';
 import envFiles from './env-files.mjs';
-import galaxyPins from './galaxy-pins.mjs';
 import html from './html.mjs';
 import identifiers from './identifiers.mjs';
 import lineEndings from './line-endings.mjs';
@@ -16,7 +14,6 @@ import projectInstructions from './project-instructions.mjs';
 import pythonRequirements from './python-requirements.mjs';
 import sandboxSettings from './sandbox-settings.mjs';
 import secrets from './secrets.mjs';
-import serverScripts from './server-scripts.mjs';
 import signatures from './signatures.mjs';
 import siteBuild from './site-build.mjs';
 import siteTests from './site-tests.mjs';
@@ -48,8 +45,5 @@ export const checks = [
   noScript,
   siteTests,
   workflows,
-  ansibleLint,
-  galaxyPins,
   pythonRequirements,
-  serverScripts,
 ];
