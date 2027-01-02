@@ -1,6 +1,6 @@
 # ADR-0008 — The server is provisioned by Ansible, with the roles in this repository and the inventory outside it
 
-- **Status:** accepted
+- **Status:** superseded by [ADR-0022](0022-host-the-site-on-cloudflare-workers.md)
 - **Date:** 2026-10-21
 - **Supersedes:** none
 - **Affected requirements:** [001 FR-003](../../specs/001-repository-foundation/spec.md#functional-requirements), [002 FR-032](../../specs/002-commit-to-production/spec.md#functional-requirements), [002 FR-036](../../specs/002-commit-to-production/spec.md#functional-requirements), [001 FR-001](../../specs/001-repository-foundation/spec.md#functional-requirements), [002 FR-010](../../specs/002-commit-to-production/spec.md#functional-requirements), [001 FR-015](../../specs/001-repository-foundation/spec.md#functional-requirements), [002 FR-020](../../specs/002-commit-to-production/spec.md#functional-requirements), [002 FR-025](../../specs/002-commit-to-production/spec.md#functional-requirements), [001 FR-022](../../specs/001-repository-foundation/spec.md#functional-requirements), [001 FR-023](../../specs/001-repository-foundation/spec.md#functional-requirements), [002 FR-034](../../specs/002-commit-to-production/spec.md#functional-requirements), [003 FR-024](../../specs/003-hardened-monitored-server/spec.md#functional-requirements), [003 FR-025](../../specs/003-hardened-monitored-server/spec.md#functional-requirements), [002 FR-033](../../specs/002-commit-to-production/spec.md#functional-requirements), [002 FR-037](../../specs/002-commit-to-production/spec.md#functional-requirements)

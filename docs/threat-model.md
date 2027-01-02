@@ -4,6 +4,8 @@ The register of the threats to the site, each tied to the control that answers i
 
 This model binds no plan by itself. A mitigation it calls for becomes a requirement in the spec of the feature it belongs to, and that requirement binds; [`decisions.md`](decisions.md), *Threat model*, points here.
 
+> **The site is moving to Cloudflare Workers** (`ADR-0022`, `ADR-0023`). Until the move is done, this model describes the server that runs today. With the move, the workflow deploys the release in place of the server's pull (F4, THR-04 to THR-06) and the purge (F5, THR-07) ends; what exists only after it says so.
+
 ## 1. Scope and assumptions
 
 **In scope:** the path of a visit, from the visitor through Cloudflare's edge and the tunnel to the server; the path of a publication, from the owner's machine through GitHub to the release the server pulls; the server's own checks and the scheduled checks on GitHub; and the owner's accounts that hold the domain, the DNS, the code and the notices.
@@ -28,6 +30,7 @@ This model binds no plan by itself. A mitigation it calls for becomes a requirem
 | The tunnel credential | whoever holds it runs a connector that receives visits (`ADR-0003`) |
 | The cache purge token | it empties the edge cache the site leans on when the server is down (`ADR-0004`, `R-09`) |
 | The connector check's read token and ping URLs | the read token lists the account's tunnels; a ping URL can send the check's signals (`ADR-0018`) |
+| The deploy token, after the move | whoever holds it replaces the site, code included (`ADR-0023`, `R-17`) |
 | The release and its provenance | the server installs only what proves it came from the publication workflow on the main branch (`ADR-0004`) |
 | The accounts on Cloudflare, GitHub, Registro.br and Healthchecks.io, and each e-mail account their recovery goes through | each one holds part of the above; the e-mail accounts recover the other three (`decisions.md`, *Accounts*) |
 | The visitor's data | the request's address and user agent reach Cloudflare; the counter's beacon reaches Web Analytics (`ADR-0005`) |
@@ -155,6 +158,7 @@ flowchart LR
 | F9 | the scheduled checks' requests to the live site, past the cache |
 | F10 | the owner's sign-in to the Cloudflare, GitHub, Registro.br and Healthchecks.io accounts |
 | F11 | the delegation of the domain's DNS and its DS record |
+| F12 | after the move, and so not drawn above: the release the publication workflow deploys to Cloudflare, with the deploy token |
 
 Each secret on the server appears on the path that uses it; Caddy runs sandboxed, with no write on the site.
 
@@ -182,6 +186,7 @@ A threat's identifier (`THR-NN`) is never renumbered. A new threat takes the nex
 | THR-14 | F11 | D | The DS at Registro.br stops matching the DNSSEC key on Cloudflare, and the domain disappears for validating resolvers | mitigate: the chain is checked by a validator at activation and at each DNS provider change, and every week by the weekly check | `decisions.md`, *Cloudflare, DNS*; `ADR-0019`; [003 FR-011](../specs/003-hardened-monitored-server/spec.md#functional-requirements); `R-14` |
 | THR-15 | F2 | I | The visitor's data reaches a third party the project has not recorded | mitigate: every flow of visitor data is listed in §2, *Visitor data*, each to a processor the owner chose, and told to the visitor on the privacy page; the counter is included by the build, and the content security policy lets only its domains through | §2, *Visitor data*; the privacy page, [005 FR-046](../specs/005-site-layout-desktop-mobile/spec.md#functional-requirements); `ADR-0005`; `ADR-0017` |
 | THR-16 | F8 | E | The agent on the owner's machine acts beyond what the owner asked: publishes, deletes or reaches the server | mitigate: every permission analyzed against OWASP's excessive agency risk, the agent's commands in Claude Code's sandbox, a token limited to this repository and no remote access to any server | `decisions.md`, *Agent permissions*, *Agent sandbox*, *Agent's GitHub token*; [001 FR-020](../specs/001-repository-foundation/spec.md#functional-requirements) to [001 FR-022](../specs/001-repository-foundation/spec.md#functional-requirements); `ADR-0008` |
+| THR-17 | F12 | E | After the move, the deploy token leaks, or code in the deploy job takes it, and whoever holds it publishes anything on the domain, receives the visitors' requests and can bind that code to the account's other resources | mitigate: an account token limited to one Worker, with an expiry date, kept as a secret of an environment only the main branch reaches and given only to the deploy job, which runs no build; the sensitive-data guard refuses it in the repository; what else remains is written in `ADR-0023` | `ADR-0023`; `ADR-0011`; `R-17` |
 
 ## 5. Validation and review
 

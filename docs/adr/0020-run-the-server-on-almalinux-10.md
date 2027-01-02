@@ -1,6 +1,6 @@
 # ADR-0020 — The server runs AlmaLinux 10
 
-- **Status:** accepted
+- **Status:** superseded by [ADR-0022](0022-host-the-site-on-cloudflare-workers.md)
 - **Date:** 2026-11-30
 - **Supersedes:** none
 - **Affected requirements:** [002 FR-035](../../specs/002-commit-to-production/spec.md#functional-requirements), [003 FR-001](../../specs/003-hardened-monitored-server/spec.md#functional-requirements), [003 FR-004](../../specs/003-hardened-monitored-server/spec.md#functional-requirements), [003 FR-005](../../specs/003-hardened-monitored-server/spec.md#functional-requirements), [003 FR-024](../../specs/003-hardened-monitored-server/spec.md#functional-requirements), [003 FR-025](../../specs/003-hardened-monitored-server/spec.md#functional-requirements)

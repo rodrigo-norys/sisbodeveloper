@@ -10,6 +10,12 @@
 > feature's `research.md` or contract, and the ADR links to it instead of
 > repeating it. The size follows from what must stay; a record that cannot stay
 > under the limit goes to the owner, and no fact leaves to make it fit.
+>
+> **Superseded:** an ADR is never deleted. When a new ADR is accepted, each one it
+> supersedes gets its status changed, here and in `docs/decisions.md`, and moves
+> with the same name and number to [`superseded/`](superseded/), whose README strikes
+> its name through beside its replacement. Its text stays as written, the
+> requirements it cites included, even the ones removed later.
 
 - **Status:** proposed | accepted | superseded by `[ADR-NNNN](NNNN-….md)` | deprecated
 - **Date:** ⟨YYYY-MM-DD⟩
