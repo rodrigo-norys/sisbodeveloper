@@ -5,6 +5,8 @@ import { findLinks, headingSlugs, maskCode, parseLocalTarget } from '../lib/mark
 const CHECK = 'identifiers';
 const CONSTITUTION = '.specify/memory/constitution.md';
 const SPEC_KIT_FILES = /^(\.specify\/(templates|scripts|extensions)\/|\.claude\/skills\/speckit-[^/]+\/)/;
+const ADR_FILE = /^docs\/adr\/(?:superseded\/)?(\d{4})-[^/]+\.md$/;
+const SUPERSEDED_STATUS = /^\s*-\s*\*\*Status:\*\*\s*superseded by\b/m;
 const SPEC_FOLDER = /^specs\/((\d{3})-[^/]+)\//;
 const UNDEFINED_FAMILIES = /\b(REQ|RF|RNF|NFR|RS|P|Q)-\d+\b/g;
 const REQUIREMENTS_ANCHOR = 'functional-requirements';
@@ -41,18 +43,18 @@ function createIndex(context) {
     principles,
     specOf,
     folderOfNumber,
-    adrs: new Set(paths.map((filePath) => /^docs\/adr\/(\d{4})-[^/]+\.md$/.exec(filePath)?.[1]).filter(Boolean)),
+    adrs: new Set(paths.map((filePath) => ADR_FILE.exec(filePath)?.[1]).filter(Boolean)),
     constraints: definitions('docs/constraints.md', /^\|\s*`?(C-\d+)`?\s*\|/gm),
     risks: definitions('docs/risks.md', /^\|\s*`?(R-\d+)`?\s*\|/gm),
     isVersioned: (target) => files.has(target) || paths.some((filePath) => filePath.startsWith(`${target.replace(/\/$/, '')}/`)),
   };
 }
 
-function resolveRequirement(index, folder, number, label) {
+function resolveRequirement(index, folder, number, label, { allowRemoved = false } = {}) {
   if (!folder) return `${label}: no spec folder specs/${label.slice(0, 3)}-*`;
   const spec = index.specOf(folder);
   const state = spec.requirements.get(number);
-  if (state === 'removed') return `${label} is marked as removed`;
+  if (state === 'removed') return allowRemoved ? null : `${label} is marked as removed`;
   if (!state) return `${label} does not resolve in ${spec.specPath}`;
   return null;
 }
@@ -78,6 +80,7 @@ function checkLinks(index, filePath, links, report) {
 
 function checkRequirements(index, filePath, rawLines, maskedLines, links, report) {
   const ownFolder = SPEC_FOLDER.exec(filePath)?.[1];
+  const allowRemoved = ADR_FILE.test(filePath) && SUPERSEDED_STATUS.test(index.textOf(filePath));
   rawLines.forEach((rawLine, lineIndex) => {
     const lineLinks = links.filter((link) => link.line === lineIndex + 1);
     const definition = /^\s*-\s*(?:~~)?\s*\*\*FR-(\d{3})\*\*/.exec(rawLine);
@@ -100,7 +103,7 @@ function checkRequirements(index, filePath, rawLines, maskedLines, links, report
             continue;
           }
         }
-        const problem = resolveRequirement(index, index.folderOfNumber(specNumber), number, label);
+        const problem = resolveRequirement(index, index.folderOfNumber(specNumber), number, label, { allowRemoved });
         if (problem) report(lineIndex + 1, column, problem);
       } else if (ownFolder) {
         const problem = resolveRequirement(index, ownFolder, number, label);
