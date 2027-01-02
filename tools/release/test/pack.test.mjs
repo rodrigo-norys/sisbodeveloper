@@ -10,7 +10,7 @@ import { pack } from '../pack.mjs';
 const FILES = {
   'index.html': '<!doctype html><title>Root</title>\n',
   'en/index.html': '<!doctype html><title>Home</title>\n',
-  'en/404/index.html': '<!doctype html><title>Not found</title>\n',
+  'en/404.html': '<!doctype html><title>Not found</title>\n',
   'version.json': '{"version":"v7"}',
   '_astro/page.3f2a.js': 'console.log(1);\n',
 };

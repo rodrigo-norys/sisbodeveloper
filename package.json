@@ -15,7 +15,8 @@
     "html-validate": "11.28.0",
     "parse5": "8.1.1",
     "playwright": "1.66.0",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "wrangler": "4.177.0"
   },
   "overrides": {
     "@volar/kit": "2.4.30",
@@ -23,6 +24,7 @@
     "@volar/language-server": "2.4.30",
     "@volar/language-service": "2.4.30",
     "@volar/source-map": "2.4.30",
-    "@volar/typescript": "2.4.30"
+    "@volar/typescript": "2.4.30",
+    "ws": "8.23.4"
   }
 }
