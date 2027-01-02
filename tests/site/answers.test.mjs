@@ -44,10 +44,10 @@ before(async () => {
   cpSync(buildDirectory(), path.join(projectRoot, 'dist'), { recursive: true });
   mkdirSync(path.join(projectRoot, 'dist/_astro'), { recursive: true });
   writeFileSync(path.join(projectRoot, 'dist/_astro/sample.3f2a.js'), '');
-  const port = await freePort();
+  const [port, inspectorPort] = await Promise.all([freePort(), freePort()]);
   origin = `http://127.0.0.1:${port}`;
   const wrangler = path.join(process.cwd(), 'node_modules/wrangler/bin/wrangler.js');
-  worker = spawn(process.execPath, [wrangler, 'dev', '--ip', '127.0.0.1', '--port', String(port)], {
+  worker = spawn(process.execPath, [wrangler, 'dev', '--ip', '127.0.0.1', '--port', String(port), '--inspector-port', String(inspectorPort)], {
     cwd: projectRoot,
     env: { ...process.env, CLOUDFLARE_CF_FETCH_ENABLED: 'false', WRANGLER_SEND_METRICS: 'false', WRANGLER_LOG_PATH: path.join(projectRoot, 'logs') },
     stdio: 'ignore',
