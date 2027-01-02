@@ -1,6 +1,6 @@
 # ADR-0003 — The site is served by a dedicated server, which receives visits only through Cloudflare
 
-- **Status:** accepted
+- **Status:** superseded by [ADR-0022](0022-host-the-site-on-cloudflare-workers.md)
 - **Date:** 2026-10-20
 - **Supersedes:** none
 - **Affected requirements:** [002 FR-045](../../specs/002-commit-to-production/spec.md#functional-requirements), [002 FR-046](../../specs/002-commit-to-production/spec.md#functional-requirements), [002 FR-047](../../specs/002-commit-to-production/spec.md#functional-requirements), [002 FR-048](../../specs/002-commit-to-production/spec.md#functional-requirements), [002 FR-049](../../specs/002-commit-to-production/spec.md#functional-requirements), [003 FR-001](../../specs/003-hardened-monitored-server/spec.md#functional-requirements), [003 FR-003](../../specs/003-hardened-monitored-server/spec.md#functional-requirements), [003 FR-018](../../specs/003-hardened-monitored-server/spec.md#functional-requirements)

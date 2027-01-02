@@ -4,7 +4,7 @@ import identifiers from '../checks/identifiers.mjs';
 import { formatFinding } from '../lib/findings.mjs';
 import { createFixtureRepo } from './helpers/fixture-repo.mjs';
 
-const SPEC_LINK = (number, folder) => `[${number}](../specs/${folder}/spec.md#functional-requirements)`;
+const SPEC_LINK = (number, folder, root = '../') => `[${number}](${root}specs/${folder}/spec.md#functional-requirements)`;
 const lines = (findings) => findings.map(formatFinding);
 
 function writeBase(fixture) {
@@ -53,6 +53,38 @@ describe('identifiers check', () => {
     assert.deepEqual(await findingsFor('docs/notes.md', `See ${SPEC_LINK('001 FR-002', '001-alpha')}.\n`), [
       'identifiers  docs/notes.md:1  001 FR-002 is marked as removed',
     ]);
+  });
+
+  const adr = (status, body) => `# ADR-0002: Second\n\n- **Status:** ${status}\n\n${body}\n`;
+  const SUPERSEDED = 'superseded by [ADR-0001](0001-first.md)';
+
+  test('passes a removed requirement cited by a superseded ADR', async () => {
+    assert.deepEqual(await findingsFor('docs/adr/0002-second.md', adr(SUPERSEDED, `See ${SPEC_LINK('001 FR-002', '001-alpha', '../../')}.`)), []);
+  });
+
+  test('fails on a removed requirement cited by an ADR in force, even one that names a superseded ADR', async () => {
+    const body = `Supersedes ADR-0001, superseded by this one. See ${SPEC_LINK('001 FR-002', '001-alpha', '../../')}.`;
+    assert.deepEqual(await findingsFor('docs/adr/0002-second.md', adr('accepted', body)), [
+      'identifiers  docs/adr/0002-second.md:5  001 FR-002 is marked as removed',
+    ]);
+  });
+
+  test('fails on a requirement that never existed, cited by a superseded ADR', async () => {
+    assert.deepEqual(await findingsFor('docs/adr/0002-second.md', adr(SUPERSEDED, `See ${SPEC_LINK('001 FR-009', '001-alpha', '../../')}.`)), [
+      'identifiers  docs/adr/0002-second.md:5  001 FR-009 does not resolve in specs/001-alpha/spec.md',
+    ]);
+  });
+
+  test('fails on a removed requirement cited outside the ADRs by a file with a superseded status', async () => {
+    assert.deepEqual(await findingsFor('docs/notes.md', `- **Status:** superseded by ADR-0001\n\nSee ${SPEC_LINK('001 FR-002', '001-alpha')}.\n`), [
+      'identifiers  docs/notes.md:3  001 FR-002 is marked as removed',
+    ]);
+  });
+
+  test('resolves an ADR kept in docs/adr/superseded/, which may cite a removed requirement', async () => {
+    const text = adr('superseded by [ADR-0001](../0001-first.md)', `See ${SPEC_LINK('001 FR-002', '001-alpha', '../../../')}.`);
+    fixture.write('docs/adr/superseded/0002-second.md', text);
+    assert.deepEqual(await findingsFor('docs/notes.md', 'ADR-0002 was replaced.\n'), []);
   });
 
   test('fails on an ADR number with no file', async () => {

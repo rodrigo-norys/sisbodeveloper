@@ -28,11 +28,13 @@ The project follows [GitHub Spec Kit](https://github.com/github/spec-kit) ([ADR-
   | [005 The site's shape](specs/005-site-layout-desktop-mobile/) | Every page in both languages, on the computer and on the phone, in the form the owner decides after seeing and testing it |
   | [006 Real content and translation](specs/006-real-content-and-translation/) | The owner's content in both languages, under the language pair guards |
 
-- **[The architecture overview](docs/architecture.md), its records — [constraints](docs/constraints.md), [decisions](docs/decisions.md) and [risks](docs/risks.md) — and [the ADRs](docs/adr/)**: twenty-one decisions, each with the alternatives it rejected, its consequences and the fact that would reopen it.
+- **[The architecture overview](docs/architecture.md), its records — [constraints](docs/constraints.md), [decisions](docs/decisions.md) and [risks](docs/risks.md) — and [the ADRs](docs/adr/)**: twenty-three decisions, seven of them superseded, each with the alternatives it rejected, its consequences and the fact that would reopen it.
 - **[adr-fact-check](.claude/agents/adr-fact-check.md)**: a subagent that checks each ADR claim by claim against primary sources and reproducible tests; the owner decides every finding before the ADR changes.
 - **[The branch guard](tools/branch-guard/README.md)**: keeps each feature on its own branch, writing only its own specs.
 
 ## Stack
+
+> **The site is moving to Cloudflare Workers** ([ADR-0022](docs/adr/0022-host-the-site-on-cloudflare-workers.md), [ADR-0023](docs/adr/0023-publish-from-github-actions-with-a-token-for-one-worker.md)). Until the move is done, what this section says about the server describes what serves the site today, not what new work follows.
 
 - **The site**: Astro, with static output ([ADR-0001](docs/adr/0001-generate-the-site-with-astro-static-output.md)); Motion for the animations ([ADR-0002](docs/adr/0002-animate-with-motion.md)); TypeScript; in-house CSS.
 - **Serving**: Caddy ([ADR-0013](docs/adr/0013-serve-the-site-with-caddy.md)) on a dedicated server running AlmaLinux 10, with every process of the site in a rootless Podman container ([ADR-0020](docs/adr/0020-run-the-server-on-almalinux-10.md), [ADR-0021](docs/adr/0021-run-the-servers-processes-in-rootless-podman-containers.md)), that accepts no connection from the internet and is reached only through Cloudflare ([ADR-0003](docs/adr/0003-serve-the-site-from-a-dedicated-server-through-cloudflare.md)); the server pulls each release from GitHub and installs it only if its signed provenance attestation and digests hold ([ADR-0004](docs/adr/0004-publish-by-pull.md)).

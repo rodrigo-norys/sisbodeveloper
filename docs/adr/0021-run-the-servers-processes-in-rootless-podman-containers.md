@@ -1,6 +1,6 @@
 # ADR-0021 — The server's processes run in rootless Podman containers, started by Quadlet
 
-- **Status:** accepted
+- **Status:** superseded by [ADR-0022](0022-host-the-site-on-cloudflare-workers.md)
 - **Date:** 2026-11-30
 - **Supersedes:** none
 - **Affected requirements:** [002 FR-016](../../specs/002-commit-to-production/spec.md#functional-requirements), [002 FR-024](../../specs/002-commit-to-production/spec.md#functional-requirements), [002 FR-035](../../specs/002-commit-to-production/spec.md#functional-requirements), [002 FR-038](../../specs/002-commit-to-production/spec.md#functional-requirements) to [002 FR-043](../../specs/002-commit-to-production/spec.md#functional-requirements), [002 FR-045](../../specs/002-commit-to-production/spec.md#functional-requirements), [003 FR-003](../../specs/003-hardened-monitored-server/spec.md#functional-requirements), [003 FR-004](../../specs/003-hardened-monitored-server/spec.md#functional-requirements), [003 FR-006](../../specs/003-hardened-monitored-server/spec.md#functional-requirements), [003 FR-011](../../specs/003-hardened-monitored-server/spec.md#functional-requirements), [003 FR-030](../../specs/003-hardened-monitored-server/spec.md#functional-requirements)

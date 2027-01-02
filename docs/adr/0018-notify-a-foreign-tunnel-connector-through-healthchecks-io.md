@@ -1,6 +1,6 @@
 # ADR-0018 — A foreign tunnel connector is detected on the server and notified through Healthchecks.io
 
-- **Status:** accepted
+- **Status:** superseded by [ADR-0022](0022-host-the-site-on-cloudflare-workers.md)
 - **Date:** 2026-11-28
 - **Supersedes:** none
 - **Affected requirements:** [003 FR-030](../../specs/003-hardened-monitored-server/spec.md#functional-requirements), [003 FR-003](../../specs/003-hardened-monitored-server/spec.md#functional-requirements), [003 FR-004](../../specs/003-hardened-monitored-server/spec.md#functional-requirements), [003 FR-025](../../specs/003-hardened-monitored-server/spec.md#functional-requirements)

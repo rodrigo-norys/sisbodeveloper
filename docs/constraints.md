@@ -13,7 +13,7 @@ What the design **does not choose** — it receives them ready and must accommod
 | `C-05` | Contact is through LinkedIn only | owner's decision, 2026-10-19 | yes, with the owner |
 | `C-06` | The GitHub repository is born private and becomes public once the guards are in place | owner's decision, 2026-10-19 | no |
 | `C-07` | The architecture does not fix palette, typography, sections, animations or routes: the owner decides the visuals by seeing and testing | owner's decision, 2026-10-19 | no |
-| `C-08` | The site is served by a dedicated server, administered by the owner | owner's decision, 2026-10-20 | yes, with the owner |
+| `C-08` | The site is hosted on Cloudflare, with no server of the owner's | owner's decision, 2027-01-01, in place of the dedicated server decided on 2026-10-20 (`ADR-0022`) | yes, with the owner |
 
 **Dependencies outside the project's control:**
 
@@ -23,9 +23,10 @@ What the design **does not choose** — it receives them ready and must accommod
 | Motion | open-source project, MIT license | the animations stay on the last version | no: the animations are rewritten (`ADR-0002`) |
 | Node.js | OpenJS Foundation | end of support for the version; the build moves to another version | yes |
 | Registro.br: the domain registration and the DNSSEC DS record | Registro.br | the domain stays up while it is paid; a taken-over account or a DS that does not match the key takes the domain down | no: every `.com.br` stays with Registro.br ([decisions.md](decisions.md), *Cloudflare, DNS*) |
-| Cloudflare: DNS, Tunnel, cache and Web Analytics | Cloudflare | the site loses its path to the visitor, and the count stops | yes for the site, with another way of exposing the server; no for the count's history (`ADR-0003`, `ADR-0005`) |
-| GitHub: repository, CI and releases | GitHub | nothing new is published; the live site carries on | yes, with another CI and another place for releases (`ADR-0004`) |
-| Sigstore: the signature of the provenance attestation | the Sigstore project, of the OpenSSF | nothing new is published; the live site carries on | not without losing the guarantee: the publication waits for signing to come back (`ADR-0004`) |
+| Cloudflare: DNS, hosting (Workers static assets), cache and Web Analytics | Cloudflare | the site goes down, and the count stops | yes for the site, whose files another static host can serve; no for the count's history (`ADR-0022`, `ADR-0005`) |
+| GitHub: repository, CI and releases | GitHub | nothing new is published; the live site carries on | yes, with another CI and another place for releases (`ADR-0023`) |
+| Sigstore: the signature of the provenance attestation | the Sigstore project, of the OpenSSF | nothing new is published; the live site carries on | not without losing the guarantee: the publication waits for signing to come back (`ADR-0023`) |
+| wrangler, the tool that deploys each version to the Worker | Cloudflare; open source, MIT or Apache 2.0 license | publications stay on the last version while Cloudflare's API accepts it; the live site carries on | yes: `cf` or Cloudflare's upload API deploys the same files (`ADR-0023`) |
 | Caddy, the web server | open-source project, Apache 2.0 license | stays on the last version; security fixes stop coming | yes: the site is static, and another web server serves the same files with another configuration (`ADR-0013`) |
 | GitHub Spec Kit | GitHub; open source, MIT license | the project stays on the last pinned version | yes: the constitution, specs, plans and tasks are Markdown files in the repository and stay readable without it (`ADR-0006`) |
 | Gate tools: html-validate, parse5, Playwright, axe-core | open-source projects | the gate stays on the last version | yes, with another browser runner (`ADR-0007`) |

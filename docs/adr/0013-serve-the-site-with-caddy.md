@@ -1,6 +1,6 @@
 # ADR-0013 — The site is served by Caddy, on the server's local address
 
-- **Status:** accepted
+- **Status:** superseded by [ADR-0022](0022-host-the-site-on-cloudflare-workers.md)
 - **Date:** 2026-11-21
 - **Supersedes:** none
 - **Affected requirements:** [002 FR-043](../../specs/002-commit-to-production/spec.md#functional-requirements), [002 FR-044](../../specs/002-commit-to-production/spec.md#functional-requirements), [003 FR-011](../../specs/003-hardened-monitored-server/spec.md#functional-requirements)
