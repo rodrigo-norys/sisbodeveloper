@@ -453,6 +453,29 @@ Read on 2027-01-02, over run #16 of `publish.yml` (53326263262), started by the 
   same /version.json 98e2f2352da43cfb
   ```
 
+### Story 4, scenarios 5 and 6, and story 6, scenario 3 — an old run started again deploys nothing, and the live site carries on
+
+- **Command:** with `v17` released, the owner started the `deploy` job of `v16`'s run again (53326263262, attempt 2); then `gh run view 53326263262 --log-failed`, the run's jobs, and `curl -sS -i https://sisbodeveloper.com.br/version.json`.
+- **Result:** the job stopped before downloading anything, the check did not run, the run failed, and the site stayed on `v17`. The notice of a failed run is the one story 6's scenario 2 records:
+
+  ```text
+  16:52:49Z  v16 is not the newest release, v17: nothing deployed
+  deploy  failure    check  skipped
+
+  2027-01-02T16:56:23Z  {"version":"v17"}  cf-ray: a73b4bfa1a146e83-GIG  cf-cache-status: HIT
+  ```
+
+### Story 4, scenario 7 — the deploy token is refused on the DNS records and on the zone's settings
+
+- **Command:** `curl` on Cloudflare's API, run by the owner at 2027-01-02T16:55:51Z with a temporary token created with the deploy token's scope and permission, since GitHub does not show a stored secret: `GET /accounts/<account>/tokens/verify`, `GET /zones/<zone>/dns_records` and `GET /zones/<zone>/settings/ssl`. Reading is refused, so changing was not tried.
+- **Result:**
+
+  ```text
+  token is active   HTTP 200  This API Token is valid and active
+  DNS records       HTTP 403  code 10000, Authentication error
+  zone settings     HTTP 403  code 9109, Unauthorized to access requested resource
+  ```
+
 ### Story 4, scenario 8 — no workflow of a pull request receives the deploy token
 
 - **Command:** `grep -n 'secrets\.' .github/workflows/*.yml`.
@@ -466,11 +489,14 @@ Read on 2027-01-02, over run #16 of `publish.yml` (53326263262), started by the 
 ### Story 4, scenario 9 — the rollback puts the chosen version live at once
 
 - **Command:** the owner's *Rollback* in the Worker's *Deployments*, from `v16` to the version before it, deployed by hand with the files of `v15`; then `curl -sS -i https://sisbodeveloper.com.br/version.json`.
-- **Result:** the domain answers the earlier version, with no build, no new release and no purge. The second half, the next publication over a rollback, is T113's:
+- **Result:** the domain answers the earlier version, with no build, no new release and no purge; then run #17 (53327278358), started by the merge of PR #20, put the newest version live over it (T113):
 
   ```text
   2027-01-02T16:45:57Z  {"version":"v15"}  cf-ray: a73b3cb07a5c22f3-GIG  cf-cache-status: HIT
   2027-01-02T16:46:01Z  {"version":"v15"}  cf-ray: a73b3ccb0cd32d9d-GIG  cf-cache-status: HIT
+
+  2027-01-02T16:49:20Z  version=v15  cf-ray=a73b41a46b3715d4-SJC  cf-cache-status=HIT
+  2027-01-02T16:50:21Z  version=v17  cf-ray=a73b43255c9aa22a-MSP  cf-cache-status=MISS
   ```
 
 ### Story 4, scenario 10 — the deploy leaves the domain attached and the `workers.dev` address off
