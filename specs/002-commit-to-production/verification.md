@@ -433,3 +433,95 @@ Scenarios 1 to 4, 6, 7 and 9 to 17 were run on 2026-12-29, from 16:16 UTC, on th
 - **Date:** 2026-12-29, on run #8 of `publish.yml` (T087).
 - **Command:** the same step, which, once the version is live, requests a random address under `/pt-br/` and another under `/en/`, and exits with 1 unless each answers 404 with the page of its language.
 - **Result:** the step ended with no failure line, and the job *Success*. Story 5's scenarios 2 and 3 show the two pages.
+
+## The move to Cloudflare Workers
+
+Read on 2027-01-02, over run #16 of `publish.yml` (53326263262), started by the merge of PR #19, which published and deployed `v16` (T112). The release was downloaded with `gh release download v16` and unpacked by `tools/release/unpack.mjs`, and the answers were read with `curl`. Scenario 5 of story 5 still waits for the first page that exists only in Portuguese.
+
+### Story 4, scenario 1 — the deploy job deploys the files of the release, with no build of its own
+
+- **Command:** `gh run view 53326263262 --log`, the `deploy` job's lines; and the SHA-256 of each file served, against the same file of the release.
+- **Result:** the job has no build step, and the site serves the release's bytes:
+
+  ```text
+  16:41:34Z  v16 verified and unpacked into dist
+  16:41:36Z  Success! Uploaded 1 file (6 already uploaded)
+
+  same /en/          2fbb2c43ecc006c4
+  same /pt-br/       131cb4c5b6dffad3
+  same /robots.txt   16ceb5ee3e0dc13a
+  same /version.json 98e2f2352da43cfb
+  ```
+
+### Story 4, scenario 8 — no workflow of a pull request receives the deploy token
+
+- **Command:** `grep -n 'secrets\.' .github/workflows/*.yml`.
+- **Result:** the token is named only in the last step of `publish.yml`'s `deploy` job, and that workflow runs only on `main`:
+
+  ```text
+  publish.yml:124:  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  publish.yml:125:  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+  ```
+
+### Story 4, scenario 9 — the rollback puts the chosen version live at once
+
+- **Command:** the owner's *Rollback* in the Worker's *Deployments*, from `v16` to the version before it, deployed by hand with the files of `v15`; then `curl -sS -i https://sisbodeveloper.com.br/version.json`.
+- **Result:** the domain answers the earlier version, with no build, no new release and no purge. The second half, the next publication over a rollback, is T113's:
+
+  ```text
+  2027-01-02T16:45:57Z  {"version":"v15"}  cf-ray: a73b3cb07a5c22f3-GIG  cf-cache-status: HIT
+  2027-01-02T16:46:01Z  {"version":"v15"}  cf-ray: a73b3ccb0cd32d9d-GIG  cf-cache-status: HIT
+  ```
+
+### Story 4, scenario 10 — the deploy leaves the domain attached and the `workers.dev` address off
+
+- **Command:** the `deploy` job's log; `curl -s https://sisbodeveloper.com.br/version.json`; and the same path on the Worker's `workers.dev` address.
+- **Result:** `No targets deployed for sisbodeveloper` in the log; `{"version":"v16"}` on the domain; `404`, `error code: 1042` on `workers.dev`.
+
+### Story 5, scenarios 1 to 4, 6, 8 and 9 — the redirects and the "not found" pages
+
+- **Command:** `curl -s -o <file> -w '%{http_code} %{redirect_url}'` on each address, and `cmp` of each 404's body with the release's pages.
+- **Result:**
+
+  ```text
+  /                                    301  https://sisbodeveloper.com.br/pt-br/
+  http://sisbodeveloper.com.br/        301  https://sisbodeveloper.com.br/pt-br/
+  /pt-br/missing/                      404  404.html
+  /en/missing/                         404  en/404.html
+  /missing/                            404  404.html
+  /404, /404/, /404.html               302  https://sisbodeveloper.com.br/pt-br/
+  /en/404, /en/404/, /en/404.html      302  https://sisbodeveloper.com.br/en/
+  ```
+
+### Story 5, scenarios 7 and 13 — the headers
+
+- **Command:** `curl -s -o /dev/null -D -` on `/pt-br/` and `/en/missing/`.
+- **Result:** the same on both. This release has no file under `/_astro/`, so its year-long `Cache-Control` is read only by the gate, in `tests/site/answers.test.mjs`:
+
+  ```text
+  cache-control: public, max-age=0
+  permissions-policy: camera=(), microphone=(), geolocation=()
+  referrer-policy: strict-origin-when-cross-origin
+  strict-transport-security: max-age=15552000
+  x-content-type-options: nosniff
+  ```
+
+### Story 5, scenarios 14 to 17 — the answer is the build's file, whoever asks
+
+- **Command:** the SHA-256 of `/pt-br/` with and without `?utm=x&a=1`; the comparison of story 4's scenario 1; and `curl -A 'LinkedInBot/1.0 …'` on `/pt-br/`, with `cmp` against the release.
+- **Result:** the same digest with the query string; `/pt-br/`, `/en/` and `robots.txt` identical to the release; and `200`, identical, for LinkedIn's bot.
+
+### Story 5, scenario 18, and story 6, scenarios 1 and 4 — the new version answers with no purge
+
+- **Command:** the reads the `release` and `check` jobs wrote to the run's log and summary.
+- **Result:** the edge held `v15`; the first read after the deploy gave `v16`, and the run ended in *Success*:
+
+  ```text
+  2027-01-02T16:40:44Z  version=v15  cf-ray=a73b350f68403958-IAD  cf-cache-status=HIT
+  2027-01-02T16:41:52Z  version=v16  cf-ray=a73b36b68ba30fd5-YUL  cf-cache-status=MISS
+  ```
+
+### Story 6, scenario 5 — the check requests a nonexistent URL, and the answer is 404 with the "not found" page
+
+- **Command:** the `check` job's `node tools/release/check-live.mjs wait v16`, which, once the version is live, requests a random address under each prefix.
+- **Result:** the step ended with no failure line, and the job *Success*.
