@@ -1,8 +1,10 @@
 # Verification: Commit to production
 
-The record of each scenario of [spec.md](spec.md) proven by a command from outside the server — on GitHub or on the live site (FR-052). The checks made inside the server are recorded only in the owner's private inventory repository, with the whole output. The gate's own checks are not recorded here: their suites are their record.
+The record of each scenario of [spec.md](spec.md) proven by a command on GitHub, in Cloudflare or on the live site (FR-052). The gate's own checks are not recorded here: their suites are their record.
 
-Each entry: the scenario, the date, the command as run and the lines of the output that show the result. No entry holds an address, machine name, network or identifier of the infrastructure.
+Each entry: the scenario, the date, the command as run and the lines of the output that show the result. No entry holds a token, an account or zone identifier, or an address, machine name or network of an infrastructure.
+
+An entry dated before 2027-01-02 cites its scenario as the spec numbered it then, with the site on a dedicated server; stories 4, 5 and 6 changed that day (ADR-0022, ADR-0023). Its checks made inside the server stay in the owner's private repository.
 
 ## Entries
 

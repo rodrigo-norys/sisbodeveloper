@@ -1,11 +1,11 @@
 # Quickstart: Commit to production
 
-Phase 1 of [plan.md](plan.md). How to bring the path up and prove each story. The steps marked **owner** are the owner's alone: the agent never reaches the server ([001 FR-022](../001-repository-foundation/spec.md#functional-requirements)) and has no administration permission on GitHub ([001 FR-025](../001-repository-foundation/spec.md#functional-requirements)). A step that waits for the owner blocks only what depends on it (Principle VIII).
+Phase 1 of [plan.md](plan.md). How to bring the path up and prove each story. The steps marked **owner** are the owner's alone: the agent uses no Cloudflare credential and has no administration permission on GitHub ([001 FR-025](../001-repository-foundation/spec.md#functional-requirements)). A step that waits for the owner blocks only what depends on it (Principle VIII).
 
 ## Prerequisites
 
 - Feature 001 implemented: the gate, the guards, the permissions and the private repository on GitHub.
-- On the owner's machine: the Node of `.node-version`, the Python of `.python-version`, `gh` logged in with the owner's account, and Ansible's access to the server through the private inventory.
+- On the owner's machine: the Node of `.node-version`, the Python of `.python-version`, and `gh` logged in with the owner's account.
 - The owner's LinkedIn profile address, for the minimal page (C-03).
 
 ## Setup
@@ -32,7 +32,7 @@ Passes on the project. Each scenario's failing sample is built by the suites at 
 ### Story 2 — only a green PR reaches `main` (owner and agent)
 
 1. **Owner**: confirms that the credential of their own push can change workflow files (FR-018), and applies the GitHub settings of [contracts/platform-settings.md](contracts/platform-settings.md) that a private repository accepts.
-2. The agent opens, through `/suggest-prs`, a PR with the workflows; CI runs `gate` and `server-python`, and `dependency-review` cannot pass until the repository is public (research §21).
+2. The agent opens, through `/suggest-prs`, a PR with the workflows; CI runs `gate`, and `dependency-review` cannot pass until the repository is public (research §21).
 3. **Owner**: runs `git fetch origin '+refs/pull/*/head:refs/remotes/origin/pull/*'`, so the scan reads the commits GitHub keeps for each PR, then `npm run verify -- --history`, and makes the repository public only when it passes; in the same pass, turns on CodeQL, secret scanning with push protection, private vulnerability reporting and the ruleset (research §21).
 4. Prove each scenario from outside — a red PR, a direct push, a vulnerable dependency, a secret in a push, a fork PR — and record it in [verification.md](verification.md).
 
@@ -51,21 +51,26 @@ gh api repos/<owner>/<repo> --jq '.id, .owner.id'
 
 The certificate's `sourceRepositoryIdentifier` and `sourceRepositoryOwnerIdentifier`, in the verification's output, must equal the two identifiers `gh api` gives: with `--bundle`, `gh` compares `--repo` only with the names recorded at signing ([research.md](research.md) §15). Each result goes into [verification.md](verification.md).
 
-### Story 4 — the server (owner)
+### Story 4 — the release goes live (owner and agent)
+
+1. **Owner**: creates the Worker, its domain and the deploy token, and stores the two secrets, as [contracts/platform-settings.md](contracts/platform-settings.md) sets them.
+2. The release check, over a real release, with no credential of Cloudflare's:
 
 ```bash
-ansible-playbook site.yml --check --diff    # from the private inventory repository
-ansible-playbook site.yml                   # ends with the smoke: a failed check fails the run
-ansible-playbook site.yml                   # the second pass reports no change
+gh release download v<N> --dir <temp>/release
+GITHUB_REPOSITORY=<owner>/<repo> GITHUB_REPOSITORY_ID=<id> GITHUB_REPOSITORY_OWNER_ID=<owner id> \
+  node tools/release/unpack.mjs <temp>/release v<N> <temp>/site
 ```
 
-On the server, as `site-release`: `systemctl --user start site-release@status.service` and its journal, `podman inspect` of the job's container for its options, and the forged-release scenarios with releases prepared for the test. Every record of a check made inside the server goes only into the private inventory repository.
+3. The Worker, on the machine, over the site as built: `npm run build`, then `node_modules/.bin/wrangler dev`.
+4. Merge a PR, and read the `deploy` job of the publication run. **Owner**: rolls back once, from *Deployments* in the Worker's page, and sees the earlier version answer.
 
 ### Story 5 — the domain
 
 ```bash
 curl -sI https://sisbodeveloper.com.br/
 curl -sI https://sisbodeveloper.com.br/en/missing/
+curl -sI https://sisbodeveloper.com.br/en/404
 curl -sI http://sisbodeveloper.com.br/
 curl -s --tlsv1.1 --tls-max 1.1 https://sisbodeveloper.com.br/ -o /dev/null -w '%{http_code}\n'
 dig +dnssec sisbodeveloper.com.br

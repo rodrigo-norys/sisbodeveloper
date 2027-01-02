@@ -19,4 +19,4 @@ export PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_NO_CACHE_DIR=1
 
 "$pip" install --quiet --require-hashes --only-binary :all: --requirement requirements/pip.txt
 "$pip" install --quiet --require-hashes --only-binary :all: --uploaded-prior-to P7D --requirement requirements/tools.txt
-echo "python: $("$pip" --version | cut -d ' ' -f 1-2), $("$environment/bin/ansible-lint" --version | head -1 | cut -d ' ' -f 1-2) and $("$environment/bin/zizmor" --version) installed in $environment"
+echo "python: $("$pip" --version | cut -d ' ' -f 1-2) and $("$environment/bin/zizmor" --version) installed in $environment"

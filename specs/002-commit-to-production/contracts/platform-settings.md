@@ -9,7 +9,7 @@ GitHub's repository settings, the Cloudflare configuration and the accounts live
 | Ruleset on `main`: Require a pull request before merging | on | FR-011 |
 | Allowed merge methods | squash only | FR-011 |
 | Require linear history | on | FR-011 |
-| Require status checks to pass | `gate`, `server-python` and `dependency-review`, with "Require branches to be up to date before merging" | FR-011, FR-012 |
+| Require status checks to pass | `gate` and `dependency-review`, with "Require branches to be up to date before merging" | FR-011, FR-012 |
 | Require code scanning results | CodeQL, security alerts "High or higher" | FR-011 |
 | Bypass list | empty | FR-011 |
 | Immutable releases | on, before the first release | FR-026 |
@@ -20,6 +20,7 @@ GitHub's repository settings, the Cloudflare configuration and the accounts live
 | Actions permissions | GitHub's own actions, plus an explicit list of others, empty today; each entry enters through its own ADR | FR-014 |
 | Fork pull request workflows | "Require approval for all external contributors" | FR-014 |
 | Environment `production` | deployment branches: `main` only | FR-027 |
+| Secrets of `production` | `CLOUDFLARE_API_TOKEN`, the deploy token below; `CLOUDFLARE_ACCOUNT_ID`, the account's identifier; neither at the repository level | FR-054 |
 | Visibility | public, only in the order of [research §21](../research.md) | FR-017 |
 
 ## The owner's push
@@ -38,7 +39,8 @@ GitHub's repository settings, the Cloudflare configuration and the accounts live
 
 | Area | Setting | Value | Requirement |
 |---|---|---|---|
-| Tunnel | a remotely-managed tunnel | public hostname `sisbodeveloper.com.br`, service `http://127.0.0.1:8080` | FR-045 |
+| Worker | `sisbodeveloper` | created by the owner; the domain `sisbodeveloper.com.br` attached as its Custom Domain; `workers.dev` and preview addresses off | FR-045 |
+| API token | deploy token | an account token; scope *Specified Workers*, this Worker only, access level *Editor*; an expiry of 1 year or less | FR-054 |
 | Redirect | Single Redirect | `/` → `/pt-br/`, 301 | FR-045 |
 | SSL/TLS | mode | Full (strict) | FR-046 |
 | SSL/TLS | Always Use HTTPS; minimum TLS | on; 1.2 | FR-046 |
@@ -46,12 +48,9 @@ GitHub's repository settings, the Cloudflare configuration and the accounts live
 | SSL/TLS | HSTS | max-age 6 months, subdomains off, preload off, No-Sniff on | FR-046 |
 | DNS | DNSSEC | on, with the DS at Registro.br, chain checked by a validator | FR-047 |
 | DNS | CAA; SPF; DMARC; MX | the authorities Cloudflare uses; `v=spf1 -all`; `p=reject`; the null MX | FR-047 |
-| Cache Rules | HTML, `version.json`, `/theme.js`, `/icon.svg` and every `preview.png` | eligible for cache, edge TTL ignoring the origin, 1 year (open point: research §17); browser TTL not set, so the zone's Respect Existing Headers applies | FR-048 |
-| Cache Rules | files under `/_astro/` | eligible for cache, edge TTL 1 year; browser TTL not set, so the zone's Respect Existing Headers applies | FR-048 |
+| Cache Rules | every rule | none | FR-048 |
 | Caching | Browser Cache TTL | Respect Existing Headers | FR-048 |
-| Transform Rules | URL Rewrite | query string rewritten to empty, proven before the cache (research §17) | FR-048 |
-| Caching | Tiered Cache | Smart topology | FR-048 |
+| Transform Rules | URL Rewrite | none | FR-048 |
 | Speed | Speed Brain; HTTP/3; Zstandard | on | FR-048 |
 | Off | Rocket Loader, e-mail obfuscation, automatic Web Analytics injection, Zaraz, Bot Fight Mode, Browser Integrity Check, Automatic HTTPS Rewrites, Always Online, managed `robots.txt` | off | FR-049 |
 | AI Crawl Control | search bots and agents | allowed | FR-049 |
-| API token | purge token | permission "Cache Purge" on the zone only | FR-042 |

@@ -4,14 +4,12 @@ import { describe, test } from 'node:test';
 import { builtFile, byTag, findAll, links, readPage, textOf } from './helpers/page.mjs';
 
 const PAGES = [
-  { language: 'pt-br', message: 'Página não encontrada', home: '/pt-br/' },
-  { language: 'en', message: 'Page not found', home: '/en/' },
+  { language: 'pt-br', file: '404.html', message: 'Página não encontrada', home: '/pt-br/' },
+  { language: 'en', file: 'en/404.html', message: 'Page not found', home: '/en/' },
 ];
 
-for (const { language, message, home } of PAGES) {
+for (const { language, file, message, home } of PAGES) {
   describe(`the ${language} "not found" page`, () => {
-    const file = `${language}/404/index.html`;
-
     test(`is built at ${file}`, () => {
       assert.ok(existsSync(builtFile(file)));
     });

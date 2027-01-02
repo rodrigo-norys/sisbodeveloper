@@ -33,10 +33,3 @@ updates:
     groups:
       python-patch:
         update-types: [patch]
-
-  - package-ecosystem: docker
-    directory: /ansible/roles/release_pull/files
-    schedule:
-      interval: weekly
-    cooldown:
-      default-days: 7

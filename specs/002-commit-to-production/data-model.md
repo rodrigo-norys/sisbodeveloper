@@ -1,6 +1,6 @@
 # Data Model: Commit to production
 
-Phase 1 of [plan.md](plan.md). The entities of [spec.md](spec.md), with their fields, rules and states. Nothing here is stored in a database: each entity is a file, a release on GitHub, a state on the server or a line of a record.
+Phase 1 of [plan.md](plan.md). The entities of [spec.md](spec.md), with their fields, rules and states. Nothing here is stored in a database: each entity is a file, a release on GitHub, a version of the Worker or a line of a record.
 
 ## Release
 
@@ -14,7 +14,7 @@ One published version of the site ([contracts/release.md](contracts/release.md))
 | digests | `SHA256SUMS`, one line per file of the site: the SHA-256 and the path relative to the site's root |
 | attestation | `site-<tag>.sigstore.json`, one provenance attestation whose subjects are the archive and `SHA256SUMS`, signed by `publish.yml` on `main` on a GitHub-hosted runner (FR-031) |
 
-**States**: `draft` (assets being attached; editable) → `published` (tag locked to the commit, assets immutable) | `deleted` (a draft removed by the failure step). A published release never changes; a defect is fixed by a newer one (ADR-0004).
+**States**: `draft` (assets being attached; editable) → `published` (tag locked to the commit, assets immutable) | `deleted` (a draft removed by the failure step). A published release never changes; a defect is fixed by a newer one (ADR-0023).
 
 ## Version mark
 
@@ -24,30 +24,28 @@ One published version of the site ([contracts/release.md](contracts/release.md))
 | content | exactly `{"version":"<tag>"}`, nothing else (FR-029) |
 | value outside the publication | `v0`, in every build that is not the publication build |
 
-## Release on the server
+## Worker version
 
-The state the pull keeps ([contracts/server.md](contracts/server.md)).
-
-| Field | Rule |
-|---|---|
-| in use | the tag `/srv/site/current` points to |
-| previous | the tag kept for the rollback; every older release is removed; empty after the first install and after a rollback, and then a rollback fails and changes nothing (FR-041) |
-| withdrawn | the tags the owner rolled back from; never installed again by the pull, and the folder of each removed at the rollback (research §15) |
-| state file | `state.json` in the service's state directory, written by renaming a complete new file over the old one |
-| repository identifiers | the numeric identifiers of this repository and of its owner, which the attestation's `sourceRepositoryIdentifier` and `sourceRepositoryOwnerIdentifier` must equal (FR-031); the `release_pull` role's defaults, read once with `gh api repos/<owner>/<repo> --jq '.id, .owner.id'` when T068 writes the role; public, they name no infrastructure; overridden only in T075's test (research §15) |
-
-**States of a candidate release**: `listed` → `downloaded` → `attested` → `unpacked` → `digests checked` → `version checked` → `installed`; a failure at any step makes it `discarded`, with the reason in the service's log, and the pull moves to the next lower candidate (FR-039). Candidates are the tags above the one in use and not withdrawn, from highest to lowest; the "latest" mark is never read (FR-038).
-
-**Switch**: a new symbolic link renamed over `/srv/site/current`; the rename is atomic, so a request reads one release or the other (FR-040).
-
-## Purge
+What each deploy gives the site's Worker ([contracts/release.md](contracts/release.md)).
 
 | Field | Rule |
 |---|---|
-| when | after each switch, the rollback included, and after a change to the web server's configuration (FR-042) |
-| call | `POST /zones/<zone>/purge_cache` with `{"purge_everything": true}` |
-| token | permission "Cache Purge" on the zone only; a Podman secret of the `site-release` user, mounted in the job at `/run/secrets/purge-token`; never in a repository |
-| zone | the zone identifier, from the private inventory, in the Quadlet unit's environment |
+| files | the release's, verified; no code (FR-043, FR-054) |
+| tag and message | the release's tag, which names the version in Cloudflare's list (FR-055) |
+| configuration | `wrangler.jsonc`: no domain, `workers_dev` and `preview_urls` off (FR-045) |
+
+**States of a release on its way to the site**: `published` → `newest` → `attested` → `unpacked` → `digests checked` → `version checked` → `deployed`; a failure at any step ends the job with nothing deployed, and the live site carries on (FR-054).
+
+**Rollback**: the owner chooses an earlier version, which answers at once; the next deploy replaces it (FR-055).
+
+## Deploy token
+
+| Field | Rule |
+|---|---|
+| kind | an account API token, created by the owner, with an expiry date |
+| reach | *Editor* on the one Worker; nothing on the DNS, the domain's settings or another Worker |
+| place | the secret `CLOUDFLARE_API_TOKEN` of the `production` environment, beside `CLOUDFLARE_ACCOUNT_ID`; never in a repository |
+| reader | the last step of the deploy job |
 
 ## Publication check
 
@@ -55,7 +53,7 @@ One read of the live `version.json` by the publication workflow (FR-051).
 
 | Field | Rule |
 |---|---|
-| moment | one read before the release is published; then one every 30 seconds for up to 30 minutes |
+| moment | one read before the release is published; after the deploy, one every 30 seconds for up to 30 minutes |
 | version | the value read |
 | datacenter | the `cf-ray` header |
 | cache state | the `cf-cache-status` header |
@@ -71,22 +69,6 @@ One read of the live `version.json` by the publication workflow (FR-051).
 | header | the `uv pip compile` command line, holding `--no-python-downloads`, `--exclude-newer P7D` and `--python-version` equal to `.python-version` (FR-021) |
 | installer | pip 26.1 or newer, with `--require-hashes`, `--only-binary :all:` and `--uploaded-prior-to P7D` (FR-022) |
 
-## Galaxy collections
-
-| Field | Rule |
-|---|---|
-| file | `ansible/requirements.yml` |
-| each entry | a `name` and an exact `version`; a range, a missing version or a git source without a commit fails (FR-024) |
-| today | `collections: []`: the roles use `ansible.builtin` only (research §13) |
-
-## Image pins
-
-| Field | Rule |
-|---|---|
-| files | the roles' Quadlet files (`*.container`, `*.pod`, `*.build`, `*.image`) and `ansible/roles/release_pull/files/Containerfile` |
-| each image | every `Image=` and `FROM` names a tag and `@sha256:<digest>`; an `Image=` naming a `.build` unit is exempt, since that image is built on the server (FR-024; research §13) |
-| each download | every `ADD` of a URL carries `--checksum=sha256:<digest>` (FR-024; research §23) |
-
 ## Verification record
 
 One scenario proven by a command (FR-052).
@@ -97,4 +79,4 @@ One scenario proven by a command (FR-052).
 | date | YYYY-MM-DD |
 | command | as run |
 | result | the lines of the output that show the result |
-| place | [verification.md](verification.md) for a check made from outside (GitHub, the live site); the private inventory repository, with the whole output, for a check made inside the server |
+| place | [verification.md](verification.md) |
