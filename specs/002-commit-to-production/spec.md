@@ -26,9 +26,15 @@
 
 - Q: When the owner asks the server to roll back and no previous release is kept, what should the rollback do? → A: Refuse: the live site stays as it is, nothing is marked withdrawn or purged, and the command fails with a message saying no previous release is kept.
 
+### Session 2027-01-02
+
+- Q: With the site on Cloudflare Workers and no server of the owner's (ADR-0022, ADR-0023), when do the server's requirements leave? → A: In two moments. Those no other feature cites leave now, struck through. Those features 003 to 006 still cite stay until their own branches stop citing them, and bind nothing until then, as the note in *The server* says.
+- Q: What puts a release on the site, and what stops a wrong one? → A: A job of the publication workflow, apart from the build, deploys the files of the published release after checking its attestation, its digests and its version, and only when it is the newest release.
+- Q: How does the site go back to an earlier version? → A: The owner rolls back in Cloudflare, from the dashboard or with `wrangler`; the next publication puts the newest version back.
+
 ## User Scenarios & Testing *(mandatory)*
 
-The owner is the only person who writes, maintains and publishes the site (C-02) and holds every account involved (C-01); the agent, Claude Code, writes the code under the permissions of feature 001. The agent never reaches the server, because opening SSH and running the playbook are denied to it ([001 FR-022](../001-repository-foundation/spec.md#functional-requirements), ADR-0008), and its GitHub token has no administration permission ([001 FR-025](../001-repository-foundation/spec.md#functional-requirements)). So the owner applies the playbook from the owner's machine, the repository settings on GitHub and the Cloudflare configuration in its dashboard (`docs/decisions.md`, *Cloudflare, what stays off*). A step that waits for the owner blocks only what depends on it, and the rest goes on (Principle VIII).
+The owner is the only person who writes, maintains and publishes the site (C-02) and holds every account involved (C-01); the agent, Claude Code, writes the code under the permissions of feature 001. The agent never holds the deploy token, and its GitHub token has no administration permission ([001 FR-025](../001-repository-foundation/spec.md#functional-requirements)). So the owner applies the repository settings on GitHub, creates the Worker, its domain and its token, and sets the Cloudflare configuration in its dashboard (`docs/decisions.md`, *Cloudflare, what stays off*). A step that waits for the owner blocks only what depends on it, and the rest goes on (Principle VIII).
 
 The visitor is whoever opens the site, expected to arrive mostly from a LinkedIn post, often on a phone.
 
@@ -60,7 +66,7 @@ The site is generated as static files: a minimal page in Portuguese and in Engli
 
 ### User Story 2 - Only a PR with the gate green reaches the main branch (Priority: P1)
 
-The repository moves to GitHub's second layer of checks: the same gate runs in the CI of every PR, the main branch accepts nothing else, and GitHub's own guards watch dependencies, secrets and workflows. The Python tools the gate runs — zizmor on the workflows, ansible-lint on the server roles — come from a hashed file, installed the same way on the machine and in CI. With all of it in place and the history scan passed, the repository goes public.
+The repository moves to GitHub's second layer of checks: the same gate runs in the CI of every PR, the main branch accepts nothing else, and GitHub's own guards watch dependencies, secrets and workflows. The Python tool the gate runs, zizmor on the workflows, comes from a hashed file, installed the same way on the machine and in CI. With all of it in place and the history scan passed, the repository goes public.
 
 **Why this priority**: the first layer, on the owner's machine ([001 FR-011](../001-repository-foundation/spec.md#functional-requirements) to [001 FR-014](../001-repository-foundation/spec.md#functional-requirements)), can be skipped by hand; this layer cannot, and the repository only goes public with it (C-06).
 
@@ -89,7 +95,7 @@ The repository moves to GitHub's second layer of checks: the same gate runs in t
 
 Every merge into the main branch produces a release: built in CI from scratch, carrying the site, the digest of each file, the version mark and the provenance attestation, and locked once published.
 
-**Why this priority**: the release is the only thing the server accepts; without it nothing reaches the domain.
+**Why this priority**: the release is the only thing the deploy accepts; without it nothing reaches the domain.
 
 **Independent Test**: merge two PRs in a row and inspect the two releases — order, numbers, attachments, `version.json` — and verify each attestation; try to replace an attachment and to run the publication workflow from another branch.
 
@@ -105,40 +111,32 @@ Every merge into the main branch produces a release: built in CI from scratch, c
 
 ---
 
-### User Story 4 - The server installs only a release that proves its origin (Priority: P2)
+### User Story 4 - Only a release that proves its origin goes live (Priority: P2)
 
-The server is provisioned by versioned roles, from a private inventory. On a schedule, it looks for releases newer than the one in use, checks each one, installs the first that passes and switches the site at once, keeping the previous one.
+Once a release is published, a job of the same workflow downloads it, checks where it came from and what it holds, and deploys its files to the site's Worker, without building again. The credential it uses reaches only that Worker.
 
-**Why this priority**: a release that cannot prove where it came from must never go live, and a refused fake release must not block the legitimate one.
+**Why this priority**: a release that cannot prove where it came from must never go live, and the credential that puts one live can replace the whole site.
 
-**Independent Test**: on the server, offer releases that fail each check — another workflow, one extra byte, a wrong number in `version.json`, the "latest" mark on an old release — alongside a legitimate one, and see only the legitimate one installed; apply the playbook twice and see no change in the second pass.
+**Independent Test**: run the check over releases that fail each rule — another workflow, another repository's identifier, one extra byte, a file too many, a wrong number in `version.json` — and see each refused; publish a legitimate one and see its files, and only them, on the site; roll back and see the previous version at once.
 
 **Acceptance Scenarios**:
 
-1. **Given** a role with `command` and no `changed_when`, `creates` or `removes`, **When** the gate runs, **Then** it fails on `no-changed-when`.
-2. **Given** a role with `command` where a known module does the same, **When** the gate runs, **Then** it fails on `command-instead-of-module`.
-3. **Given** a private-network address written in a role, **When** the gate runs, **Then** the sensitive-data guard fails, citing the file and the line.
-4. **Given** an Ansible Galaxy collection without a fixed version, a container image without a digest or with a digest and no tag, or a file a `Containerfile` downloads without its checksum, **When** the gate runs, **Then** it fails.
-5. **Given** a secret about to be committed to the owner's private inventory repository, **When** the commit runs, **Then** its hook refuses it.
-6. **Given** the playbook applied once, **When** it is applied again, **Then** the second pass changes nothing.
-7. **Given** a check run without applying, **When** the owner runs it, **Then** it shows what would change in the tasks that support it.
-8. **Given** a release from a workflow that is not the publication one, **When** the server checks it, **Then** it is discarded, and the next legitimate release is installed.
-9. **Given** a release with one extra byte in a file, **When** the server checks it, **Then** it is discarded.
-10. **Given** a release whose `version.json` carries a number different from its tag, **When** the server checks it, **Then** it is discarded.
-11. **Given** the "latest" mark moved to an old release, **When** the server looks for releases, **Then** the mark is ignored, and the highest number wins.
-12. **Given** only releases older than the one in use, **When** the server looks for releases, **Then** nothing changes.
-13. **Given** no release that passes, **When** the server looks for releases, **Then** the live site carries on.
-14. **Given** the owner's rollback request on the server, **When** it runs, **Then** the previous release comes back, at once.
-15. **Given** a request made during a switch, **When** it is answered, **Then** the response comes whole from one release, never mixed.
-16. **Given** the owner's rollback away from a release, **When** the pull runs again, **Then** it does not reinstall that release, and a release with a higher number is installed as usual.
-17. **Given** a service of the site that does not come up after the playbook is applied, **When** the playbook ends, **Then** the run fails, naming the unit.
-18. **Given** no previous release kept on the server, **When** the owner requests a rollback, **Then** it fails, saying no previous release is kept, and the release in use, the withdrawn releases and the cache stay as they were.
+1. **Given** a release just published, **When** the deploy job runs, **Then** it deploys the files of that release, with no build of its own.
+2. **Given** a release whose attestation names another workflow, another branch, or another repository or owner identifier, **When** the deploy job checks it, **Then** nothing is unpacked or deployed.
+3. **Given** a release with one extra byte in a file, or a file its digests do not list, **When** the deploy job checks it, **Then** nothing is deployed.
+4. **Given** a release whose `version.json` carries a number different from its tag, **When** the deploy job checks it, **Then** nothing is deployed.
+5. **Given** the deploy job of an old run started again, with a newer release published, **When** it runs, **Then** it fails and deploys nothing.
+6. **Given** a deploy job that fails, **When** the run ends, **Then** the live site carries on with the previous version, and GitHub notifies the owner.
+7. **Given** the deploy token, **When** it is used on the DNS records or the zone's settings, **Then** it is refused.
+8. **Given** a pull request, **When** its workflows run, **Then** none of them receives the deploy token.
+9. **Given** the owner's rollback in Cloudflare, **When** it ends, **Then** the chosen version answers, and the next publication puts the newest version live.
+10. **Given** a deploy, **When** it ends, **Then** the domain is still attached to the Worker, and its `workers.dev` address does not serve the site.
 
 ---
 
-### User Story 5 - The domain serves the page through the tunnel and the edge (Priority: P2)
+### User Story 5 - The domain serves the page from Cloudflare (Priority: P2)
 
-The visitor who opens `https://sisbodeveloper.com.br` reaches the server only through Cloudflare and the tunnel, over HTTPS, and gets the Portuguese home; a URL that does not exist gets the "not found" page of its language with status 404.
+The visitor who opens `https://sisbodeveloper.com.br` gets the Portuguese home from Cloudflare, over HTTPS; a URL that does not exist gets the "not found" page of its language with status 404.
 
 **Why this priority**: this is where the visitor first sees the site, and every later feature is reviewed live through it.
 
@@ -152,48 +150,49 @@ The visitor who opens `https://sisbodeveloper.com.br` reaches the server only th
 4. **Given** a nonexistent URL with no language prefix, **When** it is opened, **Then** the answer is 404 with the Portuguese "not found" page.
 5. **Given** a page that exists only in Portuguese, **When** it is opened with the English prefix, **Then** the answer is 404 with the English "not found" page.
 6. **Given** any nonexistent URL, **When** it is opened, **Then** it never answers 200.
-7. **Given** any page, **When** it is answered, **Then** it carries `Referrer-Policy: strict-origin-when-cross-origin` and a `Permissions-Policy` that denies camera, microphone and geolocation, and its `Cache-Control` has no `must-revalidate`, `proxy-revalidate` or `s-maxage`.
-8. **Given** the web server, **When** it tries to write in the site's files, **Then** the read-only mount denies it; **When** its admin API is looked for, **Then** it is not listening.
+7. **Given** any page, **When** it is answered, **Then** it carries `Referrer-Policy: strict-origin-when-cross-origin`, a `Permissions-Policy` that denies camera, microphone and geolocation, and the `Cache-Control` of FR-043.
+8. **Given** a "not found" page's own address, such as `/404` or `/en/404`, **When** it is opened, **Then** the answer leads to that language's home, and never is that page with 200.
 9. **Given** `http://sisbodeveloper.com.br/`, **When** it is opened, **Then** it redirects to HTTPS.
 10. **Given** a connection with TLS 1.1, **When** it is attempted, **Then** it is refused.
 11. **Given** a DNSSEC validator, **When** it checks the domain, **Then** the chain is valid.
 12. **Given** the MX and CAA queries, **When** they are answered, **Then** the MX is the null MX, and the CAA allows only the certificate authorities Cloudflare uses.
 13. **Given** the `Strict-Transport-Security` header, **When** it is read, **Then** it holds 6 months, without preload.
-14. **Given** the same URL requested twice with different query parameters, **When** the second answer arrives, **Then** it comes from the cache, with no trip to the server.
+14. **Given** a URL with query parameters, **When** it is opened, **Then** the answer is the same as without them.
 15. **Given** a delivered page, **When** it is compared with the build's file, **Then** it is identical, with no script added at the edge.
 16. **Given** `robots.txt`, **When** it is requested, **Then** it is the build's, with no Cloudflare rules.
 17. **Given** the bot that builds the LinkedIn card, **When** it requests a page, **Then** it receives the page, with no challenge.
-18. **Given** the server down and the page in the cache, **When** the visitor opens it, **Then** Cloudflare delivers the cached copy.
+18. **Given** a new version deployed, **When** a page the edge already held is requested, **Then** the answer is the new version's, with no purge.
 
 ---
 
 ### User Story 6 - Each publication is confirmed on the live site (Priority: P3)
 
-After each switch, the server purges the edge cache, and the publication workflow watches the live site until the new version appears, failing and notifying the owner when it does not.
+After each deploy, the publication workflow watches the live site until the new version appears, failing and notifying the owner when it does not.
 
-**Why this priority**: a server that stops pulling, or a purge that fails, leaves the site behind without a warning; this check closes the path from the merge to the visitor.
+**Why this priority**: a deploy that reports success and does not reach the visitor leaves the site behind without a warning; this check closes the path from the merge to the visitor.
 
-**Independent Test**: publish a change and watch the workflow read the live version until it matches; then make the purge fail, or stop the pull, and see the workflow fail and GitHub notify the owner.
+**Independent Test**: publish a change and watch the workflow read the live version until it matches; then run the check for a version that was never deployed and see it fail.
 
 **Acceptance Scenarios**:
 
 1. **Given** a normal publication, **When** the check reads the live `version.json`, **Then** the new version appears, and the workflow passes.
 2. **Given** a new version absent from the live site 30 minutes after the publication, **When** the check ends, **Then** the workflow fails, and GitHub notifies the owner.
-3. **Given** a cache purge that fails, **When** the check reads the live site, **Then** the live `version.json` stays on the previous version, and the check fails.
-4. **Given** the purge token, **When** it is used for a Cloudflare action that changes anything other than the cache, or to read the DNS records or the zone's settings, **Then** it is refused. The zone's own details stay readable: Cloudflare accepts the Cache Purge permission for that read ([Zone Details](https://developers.cloudflare.com/api/resources/zones/methods/get/), read on 2026-12-29).
+3. **Given** a deploy that fails, **When** the run ends, **Then** the check does not run, the live `version.json` stays on the previous version, and the run fails.
+4. **Given** a finished check, **When** the owner opens the run's summary, **Then** each read shows the time, the version, the datacenter and the cache state.
 5. **Given** a nonexistent URL on the live site, **When** the check requests it, **Then** the answer is 404 with the "not found" page.
 
 ---
 
 ### Edge Cases
 
-- A forged release with a number higher than the legitimate one is discarded, and the legitimate one below it is installed: the server goes from the highest number down, and a refusal does not change the reference.
-- Two merges close together produce two releases, and the server installs the highest one that passes, skipping none of the checks.
-- A publication whose release passes but whose cache purge fails leaves the visitor on the previous version; the post-publication check catches it through `version.json`, which goes through the same cache as the pages.
-- A change to the web server's headers, applied by the playbook, is not a release switch; the purge that follows it (FR-042) keeps the cached pages from carrying the old headers for up to the 1-year cache time.
-- The server down, with no copy in the cache, shows Cloudflare's generic error page, not the site's (R-09); the alert and the availability check for that case belong to feature 003-hardened-monitored-server.
+- Two merges close together produce two releases; the runs are queued, so each deploys its own release, in order, and the newest is the last to go live.
+- An old run started again by hand finds a newer release and deploys nothing.
+- A publication whose release passes but whose deploy fails leaves the visitor on the previous version; the run fails, and its failed job can run again while no newer release exists.
+- For a few seconds after a deploy or a rollback, a page and its files can come from different versions (ADR-0022).
+- With Cloudflare down, the site is down, with no server of the owner's behind it (R-09).
+- The deploy token expired: publications fail at the deploy, and the live site carries on until the owner replaces the token.
 - A branch that changes a workflow needs the owner's push credential to be able to change workflow files; without it, GitHub refuses the push.
-- A step that waits for the owner — the Cloudflare configuration, a repository setting, the playbook, an account setting — blocks only the scenarios that depend on it (Principle VIII).
+- A step that waits for the owner — the Cloudflare configuration, the deploy token, a repository setting, an account setting — blocks only the scenarios that depend on it (Principle VIII).
 - The minimal page holds no placeholder text: the brand, the contact link and the language link are real content (Principle II).
 
 ## Requirements *(mandatory)*
@@ -218,79 +217,84 @@ After each switch, the server purges the edge cache, and the publication workflo
 **The second layer of the check on every change**
 
 - **FR-010**: The gate MUST run in the CI of every PR with the same command as on the owner's machine, with the Node pinned in `.node-version` ([001 FR-016](../001-repository-foundation/spec.md#functional-requirements)), and including the registry-signature check ([001 FR-002](../001-repository-foundation/spec.md#functional-requirements)).
-- **FR-011**: The main branch MUST accept a change only through a PR whose gate, the `server-python` job and dependency review passed in CI, with the branch up to date; merge by squash only, with the message taken from the PR's title and description, and linear history; a CodeQL alert of high severity or above MUST block the merge; a direct push MUST be refused; no exception, the owner included (`docs/decisions.md`, *GitHub*).
+- **FR-011**: The main branch MUST accept a change only through a PR whose gate and dependency review passed in CI, with the branch up to date; merge by squash only, with the message taken from the PR's title and description, and linear history; a CodeQL alert of high severity or above MUST block the merge; a direct push MUST be refused; no exception, the owner included (`docs/decisions.md`, *GitHub*).
 - **FR-012**: The dependency review MUST reject a PR that introduces a dependency with a known vulnerability.
 - **FR-013**: Secret scanning with push protection MUST block a push that carries a secret; private vulnerability reporting MUST be on, with a `SECURITY.md`.
 - **FR-014**: Every workflow MUST have read-only permissions, actions pinned by SHA — only GitHub's own and those of an explicit list —, credentials not persisted, no event expression inside `run:` — the gate fails one of a context an attacker can control (FR-015), and review covers the rest —, and a timeout on each job; a PR's gate run MUST cancel the previous run of the same PR; a workflow from a fork PR MUST run only with the owner's approval (`docs/decisions.md`, *GitHub*).
 - **FR-015**: The gate MUST check the workflows with zizmor, with no network, and fail an action pinned by tag and an expression inside `run:` of a context an attacker can control, citing the workflow (ADR-0009); the zizmor run time MUST be measured, and ADR-0009 MUST cite the measure.
-- **FR-016**: CodeQL MUST run in the extended suite for JavaScript, TypeScript and Actions; Dependabot MUST run weekly, with a 7-day cooldown, for npm, the actions, the Python file and the base image of the jobs' `Containerfile`, grouped as `docs/decisions.md`, *GitHub* decides, with vulnerability and malware alerts and security updates.
+- **FR-016**: CodeQL MUST run in the extended suite for JavaScript, TypeScript and Actions; Dependabot MUST run weekly, with a 7-day cooldown, for npm, the actions and the Python file, grouped as `docs/decisions.md`, *GitHub* decides, with vulnerability and malware alerts and security updates.
 - **FR-017**: The repository MUST go public only after the history scan of [001 FR-008](../001-repository-foundation/spec.md#functional-requirements) passes and with FR-010, FR-014, FR-015, the Dependabot part of FR-016, the `LICENSE` (MIT) at the root and a separate notice that the content keeps all rights reserved in place (`docs/decisions.md`, *License*); in the same pass that makes it public, the guards a private repository of a personal account cannot run — the dependency review of FR-012, the push protection and the private vulnerability reporting of FR-013, and CodeQL of FR-016 — and the main branch's protections MUST turn on (C-06).
 - **FR-018**: The agent's GitHub token ([001 FR-025](../001-repository-foundation/spec.md#functional-requirements)) MUST gain no permission in this feature: the owner pushes every branch with their own login ([001 FR-012](../001-repository-foundation/spec.md#functional-requirements)), so the credential of that push MUST be able to add and update the workflow files — the `workflow` scope of an OAuth or classic token, or the Workflows permission of a fine-grained one; the repository settings are applied by the owner.
 - **FR-019**: The owner's account MUST use GitHub's `noreply` address in the commits and refuse a push that exposes the personal e-mail (`docs/decisions.md`, *Accounts*).
 
 **The Python tools**
 
-- **FR-020**: The Python tools — `ansible-core`, `ansible-lint` and `zizmor` — MUST come from a hashed requirements file, complete with the indirect dependencies, generated by uv for the Python pinned in `.python-version`, with no package published less than 7 days ago (`docs/decisions.md`, *Versions*; ADR-0010).
+- **FR-020**: The Python tools, `zizmor` today, MUST come from a hashed requirements file, complete with the indirect dependencies, generated by uv for the Python pinned in `.python-version`, with no package published less than 7 days ago (`docs/decisions.md`, *Versions*; ADR-0010).
 - **FR-021**: The gate MUST fail when the file's header lacks `--no-python-downloads` or `--exclude-newer P7D`, or carries a `--python-version` different from `.python-version`, and when pip is below 26.1.
 - **FR-022**: CI MUST install the file with pip 26.1 or newer, requiring the hashes, wheels only and the same 7-day minimum age, refusing a package published less than 7 days ago.
 - **FR-023**: uv MUST be pinned at an exact version and installed from the release binary only after its attestation is verified; a binary whose attestation does not match MUST NOT be installed.
-- **FR-024**: Every Ansible Galaxy collection MUST be pinned at an exact version, every container image the roles name by its tag and its digest, and every file a `Containerfile` downloads by its checksum; the gate MUST fail one that is not (ADR-0021).
+- ~~**FR-024**: Every Ansible Galaxy collection MUST be pinned at an exact version, every container image the roles name by its tag and its digest, and every file a `Containerfile` downloads by its checksum; the gate MUST fail one that is not (ADR-0021).~~ Removed on 2027-01-02: the roles and the images it pinned left the repository with the server (ADR-0022).
 - **FR-025**: The gate MUST fail when a Python dependency has no accepted ADR that cites it, citing the dependency (Principle V), as [001 FR-019](../001-repository-foundation/spec.md#functional-requirements) does for `package.json`.
 
 **The release**
 
 - **FR-026**: Immutable releases MUST be turned on before the first release.
-- **FR-027**: Each merge into the main branch MUST produce a release through the publication workflow, the only workflow with write permission — limited, on its job, to creating the release and signing its attestation —, which runs in the `production` environment, from the main branch only, queued and never cancelling a previous run (ADR-0004; `docs/decisions.md`, *GitHub*).
+- **FR-027**: Each merge into the main branch MUST produce a release through the publication workflow, the only workflow with write permission — limited, on its job, to creating the release and signing its attestation —, which runs in the `production` environment, from the main branch only, queued and never cancelling a previous run (ADR-0023; `docs/decisions.md`, *GitHub*).
 - **FR-028**: The publication workflow MUST install everything from scratch, restoring no cache, not even what the Node setup turns on by itself, and MUST run the publication build without the placeholder escape.
 - **FR-029**: The publication build MUST write the release's tag number into the site's `version.json`, which carries nothing else (research §2).
 - **FR-030**: The release MUST be born as a draft, receive the site, the digest of each file and the provenance attestation bundle, and only then be published; its tag MUST follow a number that only grows and never repeats (`docs/decisions.md`, *Release provenance*).
 - **FR-031**: The attestation MUST be verifiable with `gh attestation verify` through the attached bundle, confirming the repository, by its name and by the numeric identifiers of the repository and of its owner, the publication workflow, the main branch and a GitHub-hosted runner.
 
+- **FR-054**: Once the release is published, a job of its own in the publication workflow MUST download it, verify the attestation of the archive and of the digests as FR-031 states, before unpacking, then the digest of each file, with no file missing or left over, and the tag number in `version.json`, and deploy those files to the site's Worker, with no build of its own. Any mismatch MUST fail the job with nothing deployed, and so MUST a release that is not the newest one. Only the step that deploys MUST receive the deploy token, which MUST be an account token with the Editor role on this one Worker and an expiry date, stored, with the account's identifier, only as secrets of the `production` environment (ADR-0023).
+- **FR-055**: The owner MUST be able to put an earlier version back from Cloudflare, where each version carries its release's tag, with no build and no new release; the workflow MUST never deploy an older release on its own, and the next publication MUST put the newest version live (ADR-0023).
+
 **The server**
 
+No server of the owner's serves the site since 2027-01-02 (ADR-0022), and its code left this repository. The requirements below that are not struck through, here and in *The pull of each release*, bind nothing any more: features 003 to 006 still cite them, and each is struck through when the last of those citations leaves.
+
 - **FR-032**: The server MUST be provisioned by Ansible roles versioned in this repository, generic — with no address, machine name, identifier of the infrastructure or secret; the numeric identifiers of this repository and of its owner that FR-031 checks are public and name no infrastructure, so they stay in the roles —, written with modules that check the state before changing it, and with `command` or `shell` only where there is no module, carrying `creates`, `removes` or `changed_when` (ADR-0008; `docs/decisions.md`, *Server*).
-- **FR-033**: The gate MUST run ansible-lint on the roles, with no profile or with `shared` or a stricter one.
+- ~~**FR-033**: The gate MUST run ansible-lint on the roles, with no profile or with `shared` or a stricter one.~~ Removed on 2027-01-02: no server of the owner's serves the site (ADR-0022).
 - **FR-034**: A second application of the playbook MUST change nothing, and a check run without applying MUST show what would change in the tasks that support it.
-- **FR-035**: The base role MUST set up, on top of the system installation, AlmaLinux 10 (ADR-0020), which leaves only the administration user and the access: the system's packages and time, Podman, the administration user's key and the unprivileged users that run the site's containers, each with linger (ADR-0021), and SSH with key-only login and no root login.
-- **FR-036**: The inventory MUST live in the owner's private repository, which pulls the roles pinned by commit and has, in its first commit, a `.gitignore` for secrets and a sensitive-data hook that refuses a commit carrying a secret (ADR-0008).
-- **FR-037**: The playbook MUST be applied only by the owner, from the owner's machine; the agent never reaches the server ([001 FR-022](../001-repository-foundation/spec.md#functional-requirements)).
+- ~~**FR-035**: The base role MUST set up, on top of the system installation, AlmaLinux 10 (ADR-0020), which leaves only the administration user and the access: the system's packages and time, Podman, the administration user's key and the unprivileged users that run the site's containers, each with linger (ADR-0021), and SSH with key-only login and no root login.~~ Removed on 2027-01-02: no server of the owner's serves the site (ADR-0022).
+- ~~**FR-036**: The inventory MUST live in the owner's private repository, which pulls the roles pinned by commit and has, in its first commit, a `.gitignore` for secrets and a sensitive-data hook that refuses a commit carrying a secret (ADR-0008).~~ Removed on 2027-01-02: no server of the owner's serves the site (ADR-0022).
+- ~~**FR-037**: The playbook MUST be applied only by the owner, from the owner's machine; the agent never reaches the server ([001 FR-022](../001-repository-foundation/spec.md#functional-requirements)).~~ Removed on 2027-01-02: no server of the owner's serves the site (ADR-0022).
 - **FR-053**: The playbook MUST end with a smoke check, after every role and its handlers, that fails the run naming what failed: each unit of the site's services active, one run of the release pull that ends in success and, once a release is installed, the web server answering inside the pod; the check MUST report no change, so FR-034's second pass stays clean, and MUST be skipped in a check run, when nothing was applied.
 
 **The pull of each release**
 
 - **FR-038**: A scheduled service on the server, run every 5 minutes, in a rootless container with a read-only image, no capability, no new privileges and no root inside (ADR-0021), and with no GitHub credential, MUST list the releases through GitHub's public API, with no token, and go through those numbered above the one in use, from highest to lowest; the "latest" mark is never read (ADR-0004).
-- **FR-039**: For each release, the service MUST verify the attestation through the attached bundle, as FR-031 states, the digest of each file and the tag number in `version.json`, and discard the release on any mismatch, without blocking the next one.
-- **FR-040**: The service MUST install the first release that passes, switch the site at once, so that a request is always answered whole from one release, and keep the previous release.
+- ~~**FR-039**: For each release, the service MUST verify the attestation through the attached bundle, as FR-031 states, the digest of each file and the tag number in `version.json`, and discard the release on any mismatch, without blocking the next one.~~ Removed on 2027-01-02: the publication workflow deploys each release, and the deploy job checks it (ADR-0023).
+- ~~**FR-040**: The service MUST install the first release that passes, switch the site at once, so that a request is always answered whole from one release, and keep the previous release.~~ Removed on 2027-01-02: the publication workflow deploys each release, and the deploy job checks it (ADR-0023).
 - **FR-041**: The service MUST never move to an older release on its own: with no release that passes, or only older ones, the live site carries on. The rollback the owner requests on the server MUST switch to the previous release at once and mark the release it left as withdrawn; the service MUST never install a withdrawn release. With no previous release kept, the rollback MUST fail, saying no previous release is kept, and change nothing: no switch, no release marked withdrawn and no purge.
 - **FR-042**: After each switch, and after each application of the playbook that changes the web server's configuration, the server MUST purge the zone's Cloudflare cache with a token that only has permission to purge the cache, stored only on the server; the zone identifier, which is not a secret, comes from the private inventory (`docs/decisions.md`, *Cloudflare, edge cache*).
 
 **Serving the site**
 
-- **FR-043**: The web server MUST listen only on the server's local address, with no automatic HTTPS and no admin API, and run in a rootless container with a read-only image, no capability, no new privileges and no root inside (ADR-0021), with the site mounted read-only; it MUST set `Referrer-Policy: strict-origin-when-cross-origin`, a `Permissions-Policy` denying camera, microphone and geolocation, and each file type's `Cache-Control`, never with `must-revalidate`, `proxy-revalidate` or `s-maxage` (ADR-0003; `docs/decisions.md`, *Web server*).
-- **FR-044**: The web server MUST answer a nonexistent URL with status 404 and the "not found" page of the language of the URL's prefix, the Portuguese one when there is no prefix; no nonexistent URL answers 200.
-- **FR-045**: The site MUST be published at `https://sisbodeveloper.com.br`, reached only through Cloudflare and the tunnel, whose credential is stored only on the server (ADR-0003); the root MUST answer, at the edge, with a permanent redirect (301) to the Portuguese home (`docs/decisions.md`, *Languages and routes*).
+- **FR-043**: The site's Worker MUST hold only the release's files and no code (ADR-0022). Every answer MUST carry `Referrer-Policy: strict-origin-when-cross-origin`, a `Permissions-Policy` denying camera, microphone and geolocation, and a `Cache-Control`: `public, max-age=31536000, immutable` for the files with a digest in their name, `public, max-age=0` for everything else. The headers MUST come from a file of the release, versioned in this repository, and the gate MUST check them on the built site (`docs/decisions.md`, *Serving*).
+- **FR-044**: A nonexistent URL MUST be answered with status 404 and the "not found" page of the language of the URL's prefix, the Portuguese one when there is no prefix; no nonexistent URL answers 200. A "not found" page's own address MUST lead to its language's home. The gate MUST check both on the built site.
+- **FR-045**: The site MUST be published at `https://sisbodeveloper.com.br`, a Custom Domain the owner attaches to the Worker, and at no other address: the Worker's `workers.dev` and preview addresses stay off, and the versioned configuration names no domain, so a deploy changes none (ADR-0022, ADR-0023); the root MUST answer, at the edge, with a permanent redirect (301) to the Portuguese home (`docs/decisions.md`, *Languages and routes*).
 - **FR-046**: The edge MUST serve HTTPS only, with TLS 1.2 at minimum, TLS 1.3 with 0-RTT, the Full (strict) mode, HSTS at 6 months without preload, and the No-Sniff header (`docs/decisions.md`, *Cloudflare, HTTPS*).
 - **FR-047**: The domain MUST have DNSSEC on, with the DS record published at Registro.br and the chain checked by a validator; a CAA record that allows only the certificate authorities Cloudflare uses; and SPF `v=spf1 -all`, DMARC with `p=reject` and the null MX (`docs/decisions.md`, *Cloudflare, DNS*).
-- **FR-048**: The edge MUST cache the HTML, `version.json`, `/theme.js`, `/icon.svg`, every `preview.png` and the files with a digest in their name for 1 year, renewed only by the purges of FR-042; strip the query string before the cache, with the proof that the rewrite applies before it; pass the web server's `Cache-Control` to the browser, with the Browser Cache TTL at Respect Existing Headers and no cache rule overriding the browser TTL; and keep Tiered Cache with the Smart topology, Speed Brain, HTTP/3 and Zstandard compression on (`docs/decisions.md`, *Cloudflare, edge cache*, *Cloudflare, performance*).
+- **FR-048**: Each request MUST be answered from the version in use, with no purge: the zone MUST have no cache rule and no rewrite of the query string, and a query string MUST NOT change the answer. The Browser Cache TTL MUST stay at Respect Existing Headers, and Speed Brain, HTTP/3 and Zstandard compression on (`docs/decisions.md`, *Cloudflare, edge cache*, *Cloudflare, performance*).
 - **FR-049**: The edge MUST keep off Rocket Loader, e-mail obfuscation, the automatic counter injection, Zaraz, Bot Fight Mode, Browser Integrity Check, Automatic HTTPS Rewrites, Always Online and the managed `robots.txt`, and allow search bots and agents in AI Crawl Control, so that a delivered page is identical to the build's file (`docs/decisions.md`, *Cloudflare, what stays off*, *Cloudflare, AI bots*).
 - ~~**FR-050**: The Cloudflare, GitHub and Registro.br accounts, and each e-mail account their recovery goes through, MUST each have two physical security keys as second factors — on GitHub, beside the TOTP app GitHub requires before them — and their recovery codes on paper, kept apart from the keys; once a year, with the review of the [threat model](../../docs/threat-model.md), the owner MUST sign in to each with the second key and confirm the codes are where they are kept. Where the keys and the codes are kept, and each account's recovery steps, MUST live only in the owner's private repository (`docs/decisions.md`, *Accounts*; research §22).~~ Removed on 2026-12-29: the owner decided not to add physical security keys to the accounts, and accepted the risks THR-12 and THR-13 of the [threat model](../../docs/threat-model.md).
 
 **The check after each publication**
 
-- **FR-051**: The publication workflow MUST read the live site's `version.json` before publishing the release and, afterwards, for up to 30 minutes, recording at each read the datacenter (`cf-ray`) and the cache state (`cf-cache-status`); if the new version does not appear, the workflow MUST fail, and GitHub notifies the owner. In the same check, a nonexistent URL MUST answer with status 404 and the "not found" page (`docs/decisions.md`, *Post-publication check*; ADR-0004).
+- **FR-051**: The publication workflow MUST read the live site's `version.json` before publishing the release and, after the deploy, for up to 30 minutes, recording at each read the datacenter (`cf-ray`) and the cache state (`cf-cache-status`); if the new version does not appear, the workflow MUST fail, and GitHub notifies the owner. In the same check, a nonexistent URL MUST answer with status 404 and the "not found" page (`docs/decisions.md`, *Post-publication check*; ADR-0023).
 
 **The records**
 
-- **FR-052**: Every scenario proven by a command MUST be recorded with the command and its result. A check made from outside — on GitHub or on the live site — MUST be versioned in this feature's folder; a check made inside the server MUST be recorded only in the owner's private inventory repository, with the whole output, and never in this repository.
+- **FR-052**: Every scenario proven by a command, on GitHub, in Cloudflare or on the live site, MUST be recorded with the command and its result, versioned in this feature's folder, with no token, account identifier or zone identifier in it.
 
 ### Key Entities
 
 - **Release**: the published version of the site, with a tag number that only grows, the site's files, the digest of each file and the provenance attestation bundle; born as a draft, immutable once published.
-- **Version mark**: the site's `version.json`, holding only the release's tag number; public, and read by the server and by the post-publication check.
-- **Server role**: a versioned, generic unit of the server's provisioning, with no address, machine name, identifier or secret.
-- **Private inventory**: the owner's private repository that names the server and pulls the roles pinned by commit; never part of this repository.
+- **Version mark**: the site's `version.json`, holding only the release's tag number; public, and read by the deploy job and by the post-publication check.
+- **Worker**: the unit on Cloudflare that holds one version of the site's files and no code; the owner creates it, and each deploy gives it a new version, labeled with the release's tag.
+- **Deploy token**: the credential that lets the deploy job give this one Worker a new version; never in this repository.
 - **Publication check**: each read of the live `version.json` after a publication, with the version found, the datacenter and the cache state.
-- **Verification record**: a scenario proven by a command, with the command and its result; versioned in this feature's folder when the check is made from outside (GitHub, the live site), and kept only in the private inventory repository when it is made inside the server.
+- **Verification record**: a scenario proven by a command, with the command and its result; versioned in this feature's folder.
 
 ## Success Criteria *(mandatory)*
 
@@ -298,20 +302,20 @@ After each switch, the server purges the edge cache, and the publication workflo
 
 - **SC-001**: Every acceptance scenario that the gate checks, in stories 1, 2 and 4, gives its expected result: 100% of the forbidden samples fail, naming what failed, and 100% of the allowed ones pass.
 - **SC-002**: A change merged into the main branch shows on the live site within 30 minutes, confirmed by the post-publication check, with no action from the owner after the merge.
-- **SC-003**: 100% of the forged releases in story 4 are discarded, and the legitimate release among them is installed.
+- **SC-003**: 100% of the altered or forged releases in story 4 are refused, and nothing of them is deployed.
 - **SC-004**: 100% of the nonexistent URLs in story 5, in each prefix form, answer 404 with the "not found" page of the right language; none answers 200.
 - **SC-005**: From the moment the repository goes public, no change reaches the main branch except through a PR with the gate green.
-- **SC-006**: 100% of the scenarios proven by a command have a record with the command and the result, in the place FR-052 sets; no record of a check made inside the server is versioned in this repository.
+- **SC-006**: 100% of the scenarios proven by a command have a record with the command and the result, in this feature's folder.
 
 ## Assumptions
 
 - The owner is the only editor and holds every account involved (C-01, C-02); the agent is Claude Code, under the permissions of feature 001.
-- The named files and tools — the generator, the type checker, the HTML and browser checks, the workflows' checks, the Python file and its installers, the server's roles, the web server, the tunnel and the edge settings — come from the binding decisions in `docs/decisions.md` and the ADRs cited above; they are constraints of this feature, not choices of it.
-- The server exists, with the system installed, the administration user and the access (ADR-0008); everything that names it lives only in the owner's private inventory.
+- The named files and tools — the generator, the type checker, the HTML and browser checks, the workflows' checks, the Python file and its installers, the Worker, its deploy tool and the edge settings — come from the binding decisions in `docs/decisions.md` and the ADRs cited above; they are constraints of this feature, not choices of it.
+- The Worker exists, created by the owner, with the domain attached; the account's and the zone's identifiers are not written in this repository.
 - The link to the owner's LinkedIn profile comes from the owner (C-03).
-- The releases come after the repository is public, since the server reads them through GitHub's public API with no token; until then, the live proofs of stories 3 to 6 wait, while their code and stories 1 and 2 go on.
-- **Scope boundary — feature 001**: this feature completes the check on every change with the second layer, whose first layer is [001 FR-011](../001-repository-foundation/spec.md#functional-requirements) to [001 FR-014](../001-repository-foundation/spec.md#functional-requirements); runs the history scan of [001 FR-008](../001-repository-foundation/spec.md#functional-requirements) as the condition for going public; keeps the token of [001 FR-025](../001-repository-foundation/spec.md#functional-requirements) as it is, the workflow files going through the owner's own push (FR-018); and delivers the guard additions feature 001 left here: the hook of the private inventory repository, the install scripts proven with the site's real dependencies, and the hashed Python file with its dependencies.
+- The releases come after the repository is public, since the provenance attestation of a private repository needs a paid plan (research §21); until then, the live proofs of stories 3 to 6 wait, while their code and stories 1 and 2 go on.
+- **Scope boundary — feature 001**: this feature completes the check on every change with the second layer, whose first layer is [001 FR-011](../001-repository-foundation/spec.md#functional-requirements) to [001 FR-014](../001-repository-foundation/spec.md#functional-requirements); runs the history scan of [001 FR-008](../001-repository-foundation/spec.md#functional-requirements) as the condition for going public; keeps the token of [001 FR-025](../001-repository-foundation/spec.md#functional-requirements) as it is, the workflow files going through the owner's own push (FR-018); and delivers the guard additions feature 001 left here: the install scripts proven with the site's real dependencies, and the hashed Python file with its dependencies.
 - **Scope boundary — two languages**: this feature delivers the root, the minimal page in both languages and the "not found" page per language; every page existing in both languages, with the language link on every page, belongs to feature 005-site-layout-desktop-mobile, and the guards of each language pair to feature 006-real-content-and-translation.
 - **Scope boundary — the "not found" page**: this feature delivers the page per language and the 404; the shared parts on it — skip link, navigation and footer — arrive with feature 005-site-layout-desktop-mobile.
 - **Scope boundary — the live site's checks**: this feature delivers the version mark, the check after each publication and an edge that adds no script; the weekly check — external links, script added on delivery, and the live version behind the highest-numbered release — belongs to feature 003-hardened-monitored-server.
-- **Out of scope, by feature**: the firewall, the hardening and the server closed to incoming connections, the alert when the site goes down, the rate limit and the script monitor at the edge, the weekly check, the visit count and the server recreation drill → feature 003-hardened-monitored-server; the content security policy, the page weight, the published URLs kept, accessibility and the page without style and font → feature 004-nothing-ships-broken; the site's form, the full metadata and the language link on every page → feature 005-site-layout-desktop-mobile; the real content and the translation guards → feature 006-real-content-and-translation; HSTS at 12 months and the browsers' preload list → later, by the owner's decision, once the site is stable (`docs/decisions.md`, *Cloudflare, HTTPS*).
+- **Out of scope, by feature**: the alert when the site goes down, the rate limit and the script monitor at the edge, the weekly check and the visit count → feature 003-hardened-monitored-server, whose own branch takes out of it what concerned the server; the content security policy, the page weight, the published URLs kept, accessibility and the page without style and font → feature 004-nothing-ships-broken; the site's form, the full metadata and the language link on every page → feature 005-site-layout-desktop-mobile; the real content and the translation guards → feature 006-real-content-and-translation; HSTS at 12 months and the browsers' preload list → later, by the owner's decision, once the site is stable (`docs/decisions.md`, *Cloudflare, HTTPS*).

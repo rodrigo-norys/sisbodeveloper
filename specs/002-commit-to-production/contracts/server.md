@@ -1,5 +1,7 @@
 # Contract: the server
 
+> **Ended on 2027-01-02**: no server of the owner's serves the site (ADR-0022), and its roles left the repository. Nothing here is in force; the file stays while features 003 to 005 link to it. What answers a request now is in [release.md](release.md), *The Worker's answers*.
+
 What the roles leave on the server and how it answers (ADR-0003, ADR-0004, ADR-0008, ADR-0020, ADR-0021; `docs/decisions.md`, *Web server*, *Server*). Names only; no value of the infrastructure.
 
 ## `site-release`

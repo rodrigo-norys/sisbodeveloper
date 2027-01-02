@@ -31,8 +31,8 @@
 
 ## Notes
 
-- The spec names files, tools and services (the type checker, the HTML and browser checks, zizmor, ansible-lint, the
-  Python file and its installers, the server's roles, the web server, the tunnel and the edge settings). They come from
+- The spec names files, tools and services (the type checker, the HTML and browser checks, zizmor, the
+  Python file and its installers, the Worker, its deploy tool and the edge settings). They come from
   the binding decisions in `docs/decisions.md` and the ADRs, as the Assumptions section records; the spec does not
   choose them, so the implementation-detail items pass.
 - The audience is the owner, the only stakeholder (C-02); "non-technical" reads as "free of design choices".

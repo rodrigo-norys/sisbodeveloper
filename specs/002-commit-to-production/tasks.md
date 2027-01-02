@@ -9,7 +9,7 @@ description: "Task list for feature 002-commit-to-production"
 
 **Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md), [data-model.md](data-model.md), [contracts/](contracts/), [quickstart.md](quickstart.md)
 
-**Tests**: requested. SC-001 asks for every acceptance scenario the gate checks, in stories 1, 2 and 4, to give its expected result, and the plan's *Testing* names `node:test`, Playwright and Python's `unittest`. Each story writes its suites first; they fail before the check exists. The scenarios on GitHub, on the server and on the live site are proven by a command and recorded (FR-052).
+**Tests**: requested. SC-001 asks for every acceptance scenario the gate checks, in stories 1, 2 and 4, to give its expected result, and the plan's *Testing* names `node:test`, Playwright and `wrangler dev`. Each story writes its suites first; they fail before the check exists. The scenarios on GitHub, in Cloudflare and on the live site are proven by a command and recorded (FR-052).
 
 **Organization**: tasks are grouped by user story, so each story can be implemented and tested on its own.
 
@@ -24,11 +24,11 @@ description: "Task list for feature 002-commit-to-production"
 ## Rules for every task
 
 - **Fixtures built at run time.** Every failing sample — a broken page, a type error, a workflow pinned by tag, a role without `changed_when`, a forged release, an archive that escapes its folder — is built by the test in a temporary folder, never versioned, so the gate never reads a sample in the project itself (feature 001's rule).
-- **Nothing versioned reveals the infrastructure.** No file names the server, its address, its network or another identifier of the infrastructure, such as the zone's; the numeric identifiers of this repository and of its owner, fixed in the `release_pull` role (FR-031), are public and name no infrastructure, so they stay; the inventory's values live only in the private inventory repository, and the records of checks made inside the server too (FR-052).
+- **Nothing versioned names an account or a secret.** No file holds a token, the Cloudflare account's or the zone's identifier, or an address, machine name or network (FR-052, FR-054).
 - **Every pin is the newest version at least 7 days old when the task pins it**, read again from the registry or the release page at that moment ([research.md](research.md) §1).
 - **Fingerprinted files.** After any change to `.claude/settings.json`, `tools/branch-guard/guard.sh verify` runs and passes before the next task; an edit to the agent settings is asked ([001 FR-031](../001-repository-foundation/spec.md#functional-requirements)).
 - **Check modules.** Each new module in `tools/gate/checks/` exports its identifier, its modes and a function that takes the run context and returns findings, like feature 001's ([contracts/gate-checks.md](contracts/gate-checks.md)).
-- **The agent never reaches the server** ([001 FR-022](../001-repository-foundation/spec.md#functional-requirements)): every task that applies the playbook or runs a command on the server is the owner's.
+- **The agent uses no Cloudflare credential**: every task that creates a token, changes a setting in Cloudflare or rolls back is the owner's.
 
 ---
 
@@ -164,6 +164,8 @@ description: "Task list for feature 002-commit-to-production"
 
 ## Phase 6: User Story 4 - The server installs only a release that proves its origin (Priority: P2)
 
+> **Ended on 2027-01-02**: the site left the server (ADR-0022, ADR-0023). The roles, their checks and the inventory hook left the repository. The tasks stay as the record of what was done; they cite the spec, the data model and the contracts as they stood then. Phase 10 replaces them.
+
 **Goal**: the server provisioned by the roles, from the private inventory, and the release service installing only what passes every check.
 
 **Independent Test**: offer forged releases beside a legitimate one and see only the legitimate one installed; apply the playbook twice and see no change in the second pass.
@@ -172,25 +174,25 @@ description: "Task list for feature 002-commit-to-production"
 
 ### Tests for User Story 4
 
-- [X] T061 [P] [US4] Write `tools/gate/test/ansible-lint.test.mjs`: a fixture role with `command` and no `changed_when`, `creates` or `removes` fails on `no-changed-when`; one with `command` where a module does the same fails on `command-instead-of-module`; a `.ansible-lint` without a profile or with one below `shared` fails; a clean role passes (FR-032, FR-033)
-- [X] T062 [P] [US4] Write `tools/gate/test/galaxy-pins.test.mjs`: an entry without a version, with a range, or from git without a commit fails; an exact version passes; `collections: []` passes; an `Image=` or a `FROM` with a tag and no digest fails, one with a digest and no tag fails, one with a tag and `@sha256:` passes, and an `Image=` naming a `.build` unit passes; an `Image=` with a tag and no digest in a `.image` file fails; an `ADD` of a URL without `--checksum=sha256:` fails ([data-model.md](data-model.md) `Galaxy collections.each entry`, `Image pins.files`, `Image pins.each image` and `Image pins.each download`; FR-024)
+- [X] T061 [P] [US4] Write `tools/gate/test/ansible-lint.test.mjs`: a fixture role with `command` and no `changed_when`, `creates` or `removes` fails on `no-changed-when`; one with `command` where a module does the same fails on `command-instead-of-module`; a `.ansible-lint` without a profile or with one below `shared` fails; a clean role passes (FR-032)
+- [X] T062 [P] [US4] Write `tools/gate/test/galaxy-pins.test.mjs`: an entry without a version, with a range, or from git without a commit fails; an exact version passes; `collections: []` passes; an `Image=` or a `FROM` with a tag and no digest fails, one with a digest and no tag fails, one with a tag and `@sha256:` passes, and an `Image=` naming a `.build` unit passes; an `Image=` with a tag and no digest in a `.image` file fails; an `ADD` of a URL without `--checksum=sha256:` fails ([data-model.md](data-model.md) `Galaxy collections.each entry`, `Image pins.files`, `Image pins.each image` and `Image pins.each download`)
 - [X] T063 [P] [US4] Write `ansible/roles/release_pull/files/tests/test_site_release.py` with `unittest`, fake releases built at run time, served by a local HTTP server on the loopback address, and `gh` replaced by a stub: a release from another workflow is discarded and the next legitimate one installed; a release whose `sourceRepositoryIdentifier` or `sourceRepositoryOwnerIdentifier`, in the stub's output, differs from the identifier fixed in the role is discarded; a file with one extra byte, a file outside `SHA256SUMS` and a `version.json` different from the tag each discard the release; the "latest" mark is never read; only older releases change nothing; with no release that passes, `current` stays; an archive with an absolute path, a `..` path or a link outside its folder is refused before any file is written; the switch replaces `current` by a rename; the rollback switches to the previous release, marks the one it left as withdrawn and removes its folder, which the next pull does not reinstall while a higher one installs; a rollback with no previous release kept, after the first install and after another rollback, exits 1 and leaves `current`, the state file and the purge untouched; the purge runs after each switch and reads the token from `/run/secrets/purge-token` ([data-model.md](data-model.md) `Release on the server.in use`, `Release on the server.previous`, `Release on the server.withdrawn`, `Release on the server.state file`, `Purge.when`, `Purge.call` and `Purge.token`; FR-038 to FR-042)
 - [X] T064 [P] [US4] Write `tools/gate/test/server-scripts.test.mjs`: a failing test in a fixture's `site-release` suite fails with `server-scripts <test name>`
 
 ### Implementation for User Story 4
 
 - [X] T065 [P] [US4] Create `ansible/site.yml`, `ansible/requirements.yml` with `collections: []` and `ansible/.ansible-lint` with `profile: shared` ([research.md](research.md) §13; [data-model.md](data-model.md) `Galaxy collections.file` and `Galaxy collections.today`)
-- [X] T066 [P] [US4] Write the `base` role in `ansible/roles/base/`: the system's packages and time through `dnf`, Podman, the `acl` package for `become` to the containers' users, the administration user's authorized key through `template`, the `site-release` and `site-web` users, each with linger, and SSH with key-only login and no root login, with `ansible.builtin` modules only (FR-032, FR-035; [research.md](research.md) §13 and §23)
+- [X] T066 [P] [US4] Write the `base` role in `ansible/roles/base/`: the system's packages and time through `dnf`, Podman, the `acl` package for `become` to the containers' users, the administration user's authorized key through `template`, the `site-release` and `site-web` users, each with linger, and SSH with key-only login and no root login, with `ansible.builtin` modules only (FR-032; [research.md](research.md) §13 and §23)
 - [X] T067 [US4] Write `ansible/roles/release_pull/files/site_release.py` with the commands and order of [contracts/server.md](contracts/server.md) and [research.md](research.md) §15: download, verify the attestation, unpack with the `data` filter, check the digests and the version, switch, keep the previous release, purge ([data-model.md](data-model.md) `Release on the server.in use`, `Release on the server.previous`, `Release on the server.withdrawn`, `Release on the server.state file`, `Release on the server.repository identifiers`, `Purge.when` and `Purge.call`; FR-038 to FR-042); depends on T063
 - [X] T068 [US4] Write the rest of the `release_pull` role: `ansible/roles/release_pull/files/Containerfile`, the jobs' image, from `docker.io/almalinux/10-minimal:10` pinned by its tag and digest ([data-model.md](data-model.md) `Image pins.each image`), with AlmaLinux's default `python3` (3.12) and `gh` added with `ADD --checksum=sha256:…` ([research.md](research.md) §23); the folders and modes of [contracts/server.md](contracts/server.md) *Files*, with the SELinux label of `/srv/site` that lets the job write it and the web server read it; the `site-jobs.build`, `site-release@.container` and timer of *Units*, with the container options of [research.md](research.md) §15, `Environment=XDG_CACHE_HOME=/var/lib/site-release/cache` included, and [data-model.md](data-model.md) `Purge.token` as a Podman secret; `Purge.zone` from the inventory; the role's defaults holding [data-model.md](data-model.md) `Release on the server.repository identifiers`, read once with `gh api repos/<owner>/<repo> --jq '.id, .owner.id'`; and the purge token asked at application time only when its secret is missing (FR-038, FR-042); depends on T067
 - [X] T069 [P] [US4] Implement `tools/gate/checks/ansible-lint.mjs` (`ansible-lint --offline`), `tools/gate/checks/galaxy-pins.mjs`, which enforces [data-model.md](data-model.md) `Galaxy collections.each entry`, `Image pins.files`, `Image pins.each image` and `Image pins.each download`, and `tools/gate/checks/server-scripts.mjs` (`.tools/python/bin/python -m unittest`) ([contracts/gate-checks.md](contracts/gate-checks.md))
 - [X] T070 [US4] Register `ansible-lint`, `galaxy-pins` and `server-scripts` in `tools/gate/checks/index.mjs`, and run the gate green on the project; depends on T065 to T069
 - [X] T093 [US4] Write the `smoke` role in `ansible/roles/smoke/` and its play at the end of `ansible/site.yml`, with the pull's checks of [contracts/server.md](contracts/server.md) *The smoke* — the timer active and one run of `site-release@pull.service` ending in `Result=success` —, skipped in a check run and reporting no change ([research.md](research.md) §13), and run the gate green (FR-053); depends on T065 and T068
-- [X] T094 [US4] Add to the `base` role the extra packages the inventory lists in `base_extra_packages`, empty by default, installed through `dnf` only when the list is not empty, so the role names nothing that belongs to one machine ([research.md](research.md) §13), and run the gate green (FR-035); depends on T066
-- [X] T071 [P] [US4] Write `tools/inventory-repo/.gitignore` and `tools/inventory-repo/pre-commit`: the hook runs Betterleaks over the staged content with the maintained rules and this project's own, without the address and user-name rules ([research.md](research.md) §18; FR-036)
-- [X] T072 [US4] **Owner:** create the private inventory repository: its first commit holds the files of T071 and this repository as a submodule pinned by commit; prove that its hook refuses a secret built for the test (scenario 5) and record it there (FR-036)
+- [X] T094 [US4] Add to the `base` role the extra packages the inventory lists in `base_extra_packages`, empty by default, installed through `dnf` only when the list is not empty, so the role names nothing that belongs to one machine ([research.md](research.md) §13), and run the gate green; depends on T066
+- [X] T071 [P] [US4] Write `tools/inventory-repo/.gitignore` and `tools/inventory-repo/pre-commit`: the hook runs Betterleaks over the staged content with the maintained rules and this project's own, without the address and user-name rules ([research.md](research.md) §18)
+- [X] T072 [US4] **Owner:** create the private inventory repository: its first commit holds the files of T071 and this repository as a submodule pinned by commit; prove that its hook refuses a secret built for the test (scenario 5) and record it there
 - [X] T073 [US4] **Owner:** create the Cloudflare API token with the "Cache Purge" zone permission only ([contracts/platform-settings.md](contracts/platform-settings.md)), keep it where the inventory says, and give it at the first application (FR-042)
-- [X] T074 [US4] **Owner:** from the private inventory repository, run the playbook with `--check --diff`, apply it, apply it again and see no change, with the smoke passing at the end of each application (scenarios 6, 7 and 17); record the job container's options with `podman inspect`, and the release folder's label with `ls -Z`; record each result there (FR-034, FR-037, FR-053); depends on T068, T070, T072, T073, T093, T094, T095, T096, T097 and T098
+- [X] T074 [US4] **Owner:** from the private inventory repository, run the playbook with `--check --diff`, apply it, apply it again and see no change, with the smoke passing at the end of each application (scenarios 6, 7 and 17); record the job container's options with `podman inspect`, and the release folder's label with `ls -Z`; record each result there (FR-034, FR-053); depends on T068, T070, T072, T073, T093, T094, T095, T096, T097 and T098
 - [X] T075 [US4] **Owner:** prove scenarios 8 to 16 and 18 of story 4 on the server — 18 first, while the release T074 installed has no previous one kept —, with the service pointed, for the test only, at a scratch repository of the owner's, with that repository's numeric identifiers beside its name, so the forged releases never enter this repository, whose immutable tag names are never reused; pointed at it by name alone, with this repository's identifiers kept, see every release there discarded, the negative test of the identifier check; then point it back, name and identifiers, and see the legitimate release of T060 installed; record each result in the private inventory repository (FR-038 to FR-041); depends on T060 and T074
 
 **Checkpoint**: 100% of the forged releases are discarded, and the legitimate one is installed (SC-003).
@@ -198,6 +200,8 @@ description: "Task list for feature 002-commit-to-production"
 ---
 
 ## Phase 7: User Story 5 - The domain serves the page through the tunnel and the edge (Priority: P2)
+
+> **Ended on 2027-01-02**: the site left the server (ADR-0022, ADR-0023). The web server and the tunnel left with the server; the DNS, HTTPS and root redirect of T081 stay in force. The tasks stay as the record of what was done; they cite the spec, the data model and the contracts as they stood then. Phase 10 replaces them.
 
 **Goal**: the visitor reaches the Portuguese home at `https://sisbodeveloper.com.br`, only through Cloudflare and the tunnel, and a missing URL gets its language's "not found" page with 404.
 
@@ -258,6 +262,42 @@ description: "Task list for feature 002-commit-to-production"
 
 ---
 
+## Phase 10: The move to Cloudflare Workers (stories 4, 5 and 6, as of 2027-01-02)
+
+**Purpose**: each merge reaches the site's Worker by itself, from the signed release, and the server's code leaves the repository.
+
+**Independent Test**: merge a PR and see its version live with no action of the owner's; run the release check over altered releases and see each refused.
+
+**Already done by the owner, by hand, on 2027-01-02**: the Worker created with the files of `v15`, and the domain attached to it.
+
+### Tests
+
+- [X] T099 [P] [US4] Write `tools/release/test/unpack.test.mjs`, releases built at run time and `gh` replaced by a stub: a release that matches is unpacked; an attestation that does not verify, or that names another repository or owner identifier, is refused before unpacking; one extra byte, a file outside `SHA256SUMS` and a `version.json` different from the tag are each refused; the command asks for the publication workflow, the main branch and a GitHub-hosted runner (FR-031, FR-054)
+- [X] T100 [P] [US5] Write `tests/site/answers.test.mjs`: the built site in `wrangler dev`, with the versioned configuration and no request to the network, answers as [contracts/release.md](contracts/release.md) *The Worker's answers* says (FR-043, FR-044, FR-048)
+- [X] T101 [P] [US5] Update `tests/site/not-found.test.mjs` to `404.html` and `en/404.html` (FR-005, FR-044)
+
+### Implementation
+
+- [X] T102 [US5] Add `wrangler` to `package.json` at an exact version, with the `ws` override of [research.md](research.md) §24, and confirm that `npm audit` shows no vulnerability `main` does not have (FR-006; ADR-0023)
+- [X] T103 [US5] Write `wrangler.jsonc`, `public/_headers` and `public/_redirects`, set `build.format` and `trailingSlash` in `astro.config.mjs`, and move the Portuguese "not found" page to `src/pages/404.astro` ([research.md](research.md) §24; [data-model.md](data-model.md) `Worker version.configuration`; FR-043 to FR-045); depends on T102
+- [X] T104 [US4] Write `tools/release/unpack.mjs` in the order of [contracts/release.md](contracts/release.md) *The release check*, and run it over the real `v15`; depends on T099
+- [X] T105 [US4] Add the `deploy` job to `.github/workflows/publish.yml`, between `release` and `check`, so that zizmor passes on it ([data-model.md](data-model.md) `Worker version.files`, `Worker version.tag and message`, `Deploy token.reader`; FR-014, FR-051, FR-054, FR-055); depends on T103 and T104
+- [X] T106 [P] Remove the server: `ansible/`, `tools/inventory-repo/`, the checks `ansible-lint`, `galaxy-pins` and `server-scripts` with their suites, the `server-python` job, Dependabot's `docker` entry, and `ansible-core` and `ansible-lint` from `requirements/tools.in`, regenerated by `tools/python/compile.sh` (ADR-0022)
+- [X] T107 [P] Bring `docs/`, `README.md` and ADR-0022's sentence on attaching the domain to what serves the site now
+- [X] T108 Run `npm run verify` and `npm test`, and `/speckit-analyze` with no CRITICAL finding; depends on T099 to T107
+
+### The switch
+
+- [ ] T109 [US4] **Owner:** create the deploy token and store it, with the account's identifier, as secrets of the `production` environment ([contracts/platform-settings.md](contracts/platform-settings.md); [data-model.md](data-model.md) `Deploy token.kind`, `Deploy token.reach`, `Deploy token.place`; FR-054)
+- [ ] T110 [US5] **Owner:** in Cloudflare, delete the cache rules and the query-string rewrite ([contracts/platform-settings.md](contracts/platform-settings.md); FR-048)
+- [ ] T111 **Owner:** take `server-python` out of the required checks of `main`'s ruleset, then merge the PR; depends on T108 to T110
+- [ ] T112 [US4] [US5] [US6] Prove from outside, over that merge, scenarios 1, 8 and 10 of story 4, 1 to 9 and 13 to 18 of story 5, and 1, 4 and 5 of story 6, and record each in [verification.md](verification.md) (FR-052); depends on T111
+- [ ] T113 [US4] **Owner:** prove scenario 9 of story 4, one rollback and the next publication; then, with that newer release out, scenarios 5 and 6 of story 4 and 3 of story 6, by starting the previous run's `deploy` job again and seeing it fail with the live site unchanged; and scenario 7 of story 4, the token refused on the DNS records. The agent records each in [verification.md](verification.md), with no token and no identifier (FR-052, FR-054, FR-055); depends on T112
+
+**Checkpoint**: a merge shows on the live site with no action from the owner after it (SC-002), from a release that proved its origin (SC-003).
+
+---
+
 ## Dependencies & Execution Order
 
 ### Phase Dependencies
@@ -266,6 +306,7 @@ description: "Task list for feature 002-commit-to-production"
 - **Foundational (Phase 2)**: after Setup; blocks every story.
 - **User stories (Phases 3 to 8)**: in the order of the path, with the story dependencies below.
 - **Polish (Phase 9)**: after every story.
+- **The move (Phase 10)**: after Phase 9, in place of Phases 6 and 7; T109 and T110 wait only for the owner.
 
 ### User Story Dependencies
 
