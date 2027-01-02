@@ -288,10 +288,10 @@ description: "Task list for feature 002-commit-to-production"
 
 ### The switch
 
-- [ ] T109 [US4] **Owner:** create the deploy token and store it, with the account's identifier, as secrets of the `production` environment ([contracts/platform-settings.md](contracts/platform-settings.md); [data-model.md](data-model.md) `Deploy token.kind`, `Deploy token.reach`, `Deploy token.place`; FR-054)
-- [ ] T110 [US5] **Owner:** in Cloudflare, delete the cache rules and the query-string rewrite ([contracts/platform-settings.md](contracts/platform-settings.md); FR-048)
-- [ ] T111 **Owner:** take `server-python` out of the required checks of `main`'s ruleset, then merge the PR; depends on T108 to T110
-- [ ] T112 [US4] [US5] [US6] Prove from outside, over that merge, scenarios 1, 8 and 10 of story 4, 1 to 9 and 13 to 18 of story 5, and 1, 4 and 5 of story 6, and record each in [verification.md](verification.md) (FR-052); depends on T111
+- [X] T109 [US4] **Owner:** create the deploy token and store it, with the account's identifier, as secrets of the `production` environment ([contracts/platform-settings.md](contracts/platform-settings.md); [data-model.md](data-model.md) `Deploy token.kind`, `Deploy token.reach`, `Deploy token.place`; FR-054)
+- [X] T110 [US5] **Owner:** in Cloudflare, delete the cache rules and the query-string rewrite ([contracts/platform-settings.md](contracts/platform-settings.md); FR-048)
+- [X] T111 **Owner:** take `server-python` out of the required checks of `main`'s ruleset, then merge the PR; depends on T108 to T110
+- [X] T112 [US4] [US5] [US6] Prove from outside, over that merge, scenarios 1, 8 and 10 of story 4, 1 to 4, 6 to 9 and 13 to 18 of story 5, and 1, 4 and 5 of story 6, and record each in [verification.md](verification.md) (FR-052); depends on T111
 - [ ] T113 [US4] **Owner:** prove scenario 9 of story 4, one rollback and the next publication; then, with that newer release out, scenarios 5 and 6 of story 4 and 3 of story 6, by starting the previous run's `deploy` job again and seeing it fail with the live site unchanged; and scenario 7 of story 4, the token refused on the DNS records. The agent records each in [verification.md](verification.md), with no token and no identifier (FR-052, FR-054, FR-055); depends on T112
 
 **Checkpoint**: a merge shows on the live site with no action from the owner after it (SC-002), from a release that proved its origin (SC-003).
