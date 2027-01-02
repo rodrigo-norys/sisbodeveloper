@@ -10,7 +10,7 @@ Success is measured outside the code: within 30 days after each announcement of 
 
 ## Status
 
-Features 001 and 002 are implemented: a minimal page is live, and each merge into `main` is checked, signed and published by the workflow. Feature 003 is in progress on its own branch; 004 to 006 are specified, planned and broken into tasks.
+Features 001 and 002 are implemented: a minimal page is live, and each merge into `main` is checked, signed and published by the workflow. Features 003 to 006 are specified, planned and broken into tasks.
 
 ## How it is built
 
@@ -23,7 +23,7 @@ The project follows [GitHub Spec Kit](https://github.com/github/spec-kit) ([ADR-
   |---|---|
   | [001 Repository foundation](specs/001-repository-foundation/) | The repository with the quality gate, the guards and the agent's permissions |
   | [002 Commit to production](specs/002-commit-to-production/) | A minimal page that travels the whole path: the gate in CI, the signed release, its deploy to Cloudflare Workers |
-  | [003 Hardened and monitored server](specs/003-hardened-monitored-server/) | The owner warned when the site goes down, the visit count, the weekly check of the live site; its spec still describes the server the site left on 2027-01-02 |
+  | [003 Monitored live site](specs/003-hardened-monitored-server/) | The owner warned when the site goes down, the visit count, the weekly check of the live site |
   | [004 Nothing ships broken](specs/004-nothing-ships-broken/) | Whatever must not go live fails the build or the gate |
   | [005 The site's shape](specs/005-site-layout-desktop-mobile/) | Every page in both languages, on the computer and on the phone, in the form the owner decides after seeing and testing it |
   | [006 Real content and translation](specs/006-real-content-and-translation/) | The owner's content in both languages, under the language pair guards |

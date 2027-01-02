@@ -1,5 +1,7 @@
 # Contract: the server, hardened
 
+> **Ended on 2027-01-02**: no server of the owner's serves the site (ADR-0022). Nothing here is in force; the file stays as the record the superseded ADRs link to. The roles written from it, all but the connector check's, were applied to the server and never entered `main`.
+
 What this feature's roles add to the server of [feature 002's contract](../../002-commit-to-production/contracts/server.md) (ADR-0003, ADR-0008, ADR-0013, ADR-0020, ADR-0021; `docs/decisions.md`, *Server*). Names and defaults only; every value that names the machine or its network comes from the private inventory.
 
 ## Roles
@@ -13,9 +15,9 @@ What this feature's roles add to the server of [feature 002's contract](../../00
 | `tunnel` | changed | the fixed metrics address, the log volume, the limits |
 | `release_pull` | changed | the limits; the archive size cap of `site-release` |
 | `connector_check` | new | the connector check, its secrets, its container in the `site-web` pod and its timer (research §17, ADR-0018) |
-| `smoke` | changed | `nftables.service` and the connector check's timer active; `/_health` through the domain (research §2) |
+| `smoke` | changed | `nftables.service` active with its rules loaded, and the connector check's timer active; `/_health` through the domain (research §2) |
 
-`ansible/site.yml` applies `base`, `updates`, `web_server`, `tunnel`, `release_pull`, `connector_check` and `firewall`, in that order: the firewall last, so no role after it opens a new connection (research §2). The smoke's play runs after them, through the new ruleset.
+`ansible/site.yml` applies `base`, `updates`, `release_pull`, `tunnel`, `web_server`, `connector_check` and `firewall`, in that order. `release_pull` comes before `web_server`, which mounts the `/srv/site` it creates and starts its purge unit; `tunnel` before `web_server` and `connector_check`, which join the pod it writes; the firewall last, so no role after it opens a new connection (research §2). The smoke's play runs after them, through the new ruleset.
 
 ## The firewall
 
@@ -29,8 +31,8 @@ What this feature's roles add to the server of [feature 002's contract](../../00
 
 | Variable | Default | Set by |
 |---|---|---|
-| `firewall_admin_inbound` | `[]` — the administration path arrives through the tunnel | the inventory, when it does not |
-| `firewall_private_destinations` | `[]` | the inventory: address, protocol, port |
+| `firewall_admin_inbound` | `[]` — the administration path arrives through the tunnel | the inventory, when it does not: a list of `address` (the source), `protocol` and `port` |
+| `firewall_private_destinations` | `[]` | the inventory: a list of `address`, `protocol` and `port` |
 | `firewall_dns_servers` | `[]` — the role fails when it is empty | the inventory |
 | `firewall_dhcp` | `false` | the inventory |
 
@@ -38,7 +40,7 @@ Reserved ranges: the seven of [001 FR-005](../../001-repository-foundation/spec.
 
 ## The containers
 
-Each container keeps the options of [ADR-0021](../../../docs/adr/0021-run-the-servers-processes-in-rootless-podman-containers.md) — `ReadOnly=true`, `DropCapability=all`, `NoNewPrivileges=true`, no root inside, its image pinned by digest, or built from a base pinned by digest — and adds `LogDriver=journald` and these limits (research §4).
+Each container keeps the options of [ADR-0021](../../../docs/adr/superseded/0021-run-the-servers-processes-in-rootless-podman-containers.md) — `ReadOnly=true`, `DropCapability=all`, `NoNewPrivileges=true`, no root inside, its image pinned by digest, or built from a base pinned by digest — and adds `LogDriver=journald` and these limits (research §4).
 
 | User | Container | `Memory=` | `PodmanArgs=--cpus=` | `PidsLimit=` | Restart |
 |---|---|---|---|---|---|
@@ -49,7 +51,9 @@ Each container keeps the options of [ADR-0021](../../../docs/adr/0021-run-the-se
 
 The values are the roles' defaults, overridable by the inventory; the first week's peaks confirm them (research §4).
 
-`cloudflared.container` runs `tunnel run --token-file /run/secrets/tunnel-token --no-autoupdate --metrics 127.0.0.1:20241 --log-directory /var/log/cloudflared`, with the named volume `cloudflared-log.volume` mounted read-write at `/var/log/cloudflared`, replacing feature 002's command line.
+Each container that mounts a Podman secret also has `Tmpfs=/run/secrets:rw,noexec,nosuid,nodev,size=1m,mode=0755`, writable by no user of the container: without it, a read-only container with a secret does not start from crun 1.31 on (research §4).
+
+`cloudflared.container` runs `tunnel --no-autoupdate --metrics 127.0.0.1:20241 --log-directory /var/log/cloudflared run --token-file /run/secrets/tunnel-token`, with the named volume `cloudflared-log.volume` mounted read-write at `/var/log/cloudflared`, replacing feature 002's command line.
 
 ## The connector check
 
@@ -76,7 +80,7 @@ The journal and the ping body name connector IDs, never an address.
 
 | Item | Rule |
 |---|---|
-| `site_release_max_archive_bytes` | 50 MiB by default |
+| `release_pull_max_archive_bytes`, in the role's defaults | 50 MiB, given to the script as `SITE_RELEASE_MAX_ARCHIVE_BYTES` |
 | before downloading | an asset whose listed size is above the cap discards the release, with the reason in the journal |
 | while downloading | a download that grows past the cap is stopped, and the release is discarded |
 
@@ -105,11 +109,12 @@ Every other answer is feature 002's.
 
 ## The smoke, added
 
-Feature 002's checks ([contracts/server.md](../../002-commit-to-production/contracts/server.md), *The smoke*) run after the firewall, so the pull's run passes through the ruleset. Added (FR-053):
+Feature 002's checks ([contracts/server.md](../../002-commit-to-production/contracts/server.md), *The smoke*) run after the firewall, so the pull's run passes through the ruleset. Added:
 
 | Check | Passes when |
 |---|---|
 | `nftables.service` | `ActiveState=active` |
+| the loaded ruleset, `nft list table inet filter` | the table exists and its three chains have `policy drop` |
 | `connector-check.timer`, as `site-web` | `ActiveState=active` |
 | `GET https://sisbodeveloper.com.br/_health` from the owner's machine, only with `/srv/site/current` present | status 200, the body equal to `/srv/site/current/version.json`, `cf-cache-status` `DYNAMIC` or `BYPASS`, within 60 seconds |
 

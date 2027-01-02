@@ -3,7 +3,7 @@
 - **Status:** accepted
 - **Date:** 2027-01-02
 - **Supersedes:** `ADR-0003`, `ADR-0008`, `ADR-0013`, `ADR-0018`, `ADR-0020`, `ADR-0021`
-- **Affected requirements:** [002 FR-011](../../specs/002-commit-to-production/spec.md#functional-requirements), [002 FR-032](../../specs/002-commit-to-production/spec.md#functional-requirements) to [002 FR-049](../../specs/002-commit-to-production/spec.md#functional-requirements), [002 FR-053](../../specs/002-commit-to-production/spec.md#functional-requirements); [003 FR-001](../../specs/003-hardened-monitored-server/spec.md#functional-requirements) to [003 FR-012](../../specs/003-hardened-monitored-server/spec.md#functional-requirements), [003 FR-024](../../specs/003-hardened-monitored-server/spec.md#functional-requirements) to [003 FR-028](../../specs/003-hardened-monitored-server/spec.md#functional-requirements), [003 FR-030](../../specs/003-hardened-monitored-server/spec.md#functional-requirements), [003 FR-053](../../specs/003-hardened-monitored-server/spec.md#functional-requirements)
+- **Affected requirements:** [002 FR-011](../../specs/002-commit-to-production/spec.md#functional-requirements), [002 FR-032](../../specs/002-commit-to-production/spec.md#functional-requirements) to [002 FR-049](../../specs/002-commit-to-production/spec.md#functional-requirements), [002 FR-053](../../specs/002-commit-to-production/spec.md#functional-requirements); of [feature 003](../../specs/003-hardened-monitored-server/spec.md), those on the server, its tunnel and its recreation, and the scheduled checks
 
 ## Context
 
